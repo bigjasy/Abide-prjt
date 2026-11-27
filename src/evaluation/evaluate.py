@@ -192,16 +192,19 @@ def permuted_label_test(
     master_csv: str | Path,
     folds_csv: str | Path,
     *,
-    n_permutations: int = 200,
+    n_permutations: int = 1000,
     combat: bool = False,
     combat_covariates: list[str] | None = None,
     estimator=None,
     seed: int = 0,
+    progress: bool = False,
 ) -> dict:
     """Rejoue leave-site-out avec des diagnostics mélangés.
 
     Les sites ne bougent pas : seul ``label`` est permuté.
     p = (1 + nombre de permutations >= AUC observée) / (1 + n_permutations).
+    Si aucune permutation n'atteint l'AUC observée, p vaut 1 / (1 + n)
+    et c'est seulement une borne : on écrit p ≤ cette valeur.
     """
     observed = leave_site_out(
         features_csv,
@@ -234,11 +237,15 @@ def permuted_label_test(
             collect_audit=False,
         )
         null_aucs[index] = result["pooled_auc"]
-    p_value = (1 + int(np.sum(null_aucs >= observed["pooled_auc"]))) / (1 + n_permutations)
+        if progress and (index + 1) % 100 == 0:
+            print(f"  permutations : {index + 1}/{n_permutations}", flush=True)
+    n_ge = int(np.sum(null_aucs >= observed["pooled_auc"]))
+    p_value = (1 + n_ge) / (1 + n_permutations)
     return {
         "pooled_auc": observed["pooled_auc"],
         "null_mean": float(null_aucs.mean()),
         "null_aucs": null_aucs,
+        "n_ge": n_ge,
         "p_value": float(p_value),
         "n_permutations": n_permutations,
     }

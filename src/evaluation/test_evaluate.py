@@ -106,31 +106,71 @@ def _real_data_leakage() -> dict:
     return {"plain": plain, "combat": with_combat}
 
 
+def _permutation_p_line(permutation: dict) -> str:
+    """p = (1 + dépassements) / (1 + n). À zéro dépassement, ce n'est qu'une borne."""
+    n_permutations = int(permutation["n_permutations"])
+    n_ge = int(permutation["n_ge"])
+    floor = 1 / (1 + n_permutations)
+    if n_ge == 0:
+        return (
+            f"  p ≤ {floor:.3f} "
+            f"(aucune des {n_permutations} permutations n'atteint l'AUC observée ; "
+            f"plus petite valeur mesurable : 1/{1 + n_permutations})"
+        )
+    return f"  p = {permutation['p_value']:.3f} ({n_ge} permutations >= AUC observée)"
+
+
+def _all_male_sites() -> list[str]:
+    master = pd.read_csv(MASTER)
+    sites = []
+    for site, group in master.groupby("site", sort=True):
+        if int((group["sex"] == 1).sum()) == 0:
+            sites.append(str(site))
+    return sites
+
+
 def _write_report(plain: dict, combat: dict, permutation: dict) -> None:
+    median_auc = float(plain["per_site"]["auc"].median())
+    all_male = _all_male_sites()
     lines = [
         "Baseline phénotype (âge, sexe, QI) — régression logistique",
         "Validation leave-site-out. Imputation médiane et standardisation",
         "ajustées dans chaque pli d'entraînement seulement.",
         "ComBat n'est pas utilisé pour ce chiffre.",
         "",
-        f"Sujets : {plain['n_subjects']}",
-        f"AUC poolée : {plain['pooled_auc']:.3f}",
-        f"IC bootstrap 95 % ({plain['n_bootstrap']} tirages) : "
+        "Chiffres à citer",
+        f"  Sujets : {plain['n_subjects']}",
+        f"  AUC poolée : {plain['pooled_auc']:.3f}",
+        f"  IC bootstrap 95 % ({plain['n_bootstrap']} tirages) : "
         f"[{plain['ci_low']:.3f}, {plain['ci_high']:.3f}]",
+        f"  AUC médiane des sites : {median_auc:.3f}",
+        "  Ne pas citer l'AUC d'un site seul : les petits effectifs bougent beaucoup.",
         "",
-        f"{'site':<12} {'n':>5} {'TSA':>5} {'contrôle':>9} {'AUC':>7}",
+        f"{'site':<12} {'n':>5} {'TSA':>5} {'contrôle':>9} {'% femmes':>9} {'AUC':>7}",
     ]
+    master = pd.read_csv(MASTER)
+    female_pct = {
+        str(site): 100.0 * float((group["sex"] == 1).mean())
+        for site, group in master.groupby("site")
+    }
     for row in plain["per_site"].itertuples(index=False):
         lines.append(
-            f"{row.site:<12} {row.n:5d} {row.n_asd:5d} {row.n_control:9d} {row.auc:7.3f}"
+            f"{row.site:<12} {row.n:5d} {row.n_asd:5d} {row.n_control:9d} "
+            f"{female_pct[str(row.site)]:8.1f}% {row.auc:7.3f}"
         )
     lines.extend(
         [
             "",
+            "Analyse par sexe, plus tard",
+            "  Sites sans aucune femme : " + ", ".join(all_male) + ".",
+            "  On ne peut pas y estimer une performance chez les femmes.",
+            "  Les résultats par sexe se font sur l'ensemble poolé, ou seulement",
+            "  sur les sites qui incluent des femmes.",
+            "",
             f"Test à étiquettes permutées ({permutation['n_permutations']} permutations)",
             f"  AUC observée : {permutation['pooled_auc']:.3f}",
             f"  AUC moyenne sous permutation : {permutation['null_mean']:.3f}",
-            f"  p = {permutation['p_value']:.4f}",
+            _permutation_p_line(permutation),
             "",
             "ComBat (contrôle technique, pas le chiffre à citer)",
             "  Pour un site absent de l'entraînement, on applique l'effet de site",
@@ -152,14 +192,15 @@ def main() -> None:
     results = _real_data_leakage()
     _imputer_uses_only_the_training_rows(results["plain"])
     print("Test fuite ABIDE : OK (imputation, standardisation, ComBat, classifieur).")
-    print("Permutation des étiquettes (200)...")
+    print("Permutation des étiquettes (1000)...")
     permutation = permuted_label_test(
         FEATURES,
         MASTER,
         FOLDS,
-        n_permutations=200,
+        n_permutations=1000,
         combat=False,
         seed=0,
+        progress=True,
     )
     plain = results["plain"]
     plain["predictions"].to_csv(PREDICTIONS, index=False)
