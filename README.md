@@ -1,107 +1,86 @@
-# Détection de l'autisme (TSA) à partir de l'IRM — ABIDE I
+# Détection de l'autisme par IRM (ABIDE I)
 
-Projet étudiant (5 personnes). On prédit le diagnostic TSA / contrôle à partir de
-l'IRM structurelle, de l'IRM fonctionnelle de repos, et de quelques variables
-phénotypiques, sur le jeu public **ABIDE I**.
+Projet d'équipe de 5 personnes. Objectif : prédire le diagnostic TSA (autisme) à partir
+de l'IRM structurelle (sMRI) et fonctionnelle (rs-fMRI), puis ajouter les données
+phénotypiques (âge, sexe, QI). Données : ABIDE I, 18 sites.
 
-Le cahier des charges complet vise une équipe de recherche sur 12 mois. Ici le
-périmètre est réduit : pas de prétraitement IRM depuis les images brutes, pas de
-dMRI, pas de validation externe HBN (objectif bonus seulement).
+## Qui fait quoi
+| # | Rôle | Dossier |
+|---|------|---------|
+| 1 | Chef de projet + données + validation (avec #5) | `src/data/`, `src/evaluation/` |
+| 2 | sMRI | `src/smri/` |
+| 3 | rs-fMRI | `src/fmri/` |
+| 4 | Phénotype + fusion | `src/fusion/` |
+| 5 | Validation + interprétation (avec #1) | `src/evaluation/`, `src/interpretation/` |
 
-## Périmètre
+## Ce qui est déjà prêt (dans `data/processed/`)
+| Fichier | Contenu |
+|---------|---------|
+| `master_table.csv` | 856 sujets retenus : site, diagnostic (`label` : 1 = TSA, 0 = témoin), âge, sexe (1 = femme), QI, latéralité, mouvement |
+| `folds.csv` | Les 18 plis : un site = un pli |
+| `exclusions_log.csv` | Les sujets exclus et pourquoi |
+| `data_report.txt` | Effectifs par site et par classe |
+| `variable_dictionary.md` | Explication de chaque colonne |
+| `features_phenotype.csv` | Âge, sexe, QI (modèle M0) |
 
-- Données : **ABIDE I** (ABIDE II plus tard, en option).
-- Phénotype : âge, sexe, QI, latéralité, mouvement de tête.
-- sMRI : volumes, épaisseur corticale, surface (rôle 2).
-- rs-fMRI : séries temporelles d'atlas **CC200** (pipeline CPAC), puis matrices
-  de connectivité (rôle 3).
-- Modèles : M0 (phénotype), M1-sMRI, M1-fMRI, M2 (fusion précoce), M4 (fusion tardive).
-- Validation : **leave-site-out** (un site = un pli).
+**Score à battre : AUC = 0.594** (modèle phénotype seul, validé sur des sites jamais vus).
 
-## Règles d'équipe (obligatoires)
+## Les 5 règles à respecter
+1. **Mêmes plis pour tout le monde** : utilisez seulement `folds.csv`. Ne faites jamais votre propre découpage.
+2. **Format de vos caractéristiques** : un fichier CSV, une ligne par sujet, la première colonne s'appelle `subject_id`.
+3. **Pas de fuite de données** : ComBat, normalisation et imputation se font uniquement sur les sites d'entraînement, jamais sur tout le jeu de données.
+4. **Jamais ADOS, ADI-R ou SRS en entrée** : ils ont servi à faire le diagnostic.
+5. **Pas de données dans Git** : seuls le code et `data/processed/` sont dans le dépôt.
 
-1. **Même sujets, mêmes plis pour tout le monde.** La liste est
-   `data/processed/master_table.csv` et `data/processed/folds.csv`.
-   Un site = un pli. Ne pas refaire un autre découpage.
-2. **Jamais ADOS, ADI-R ou SRS en entrée d'un modèle**, et jamais dans
-   `master_table.csv`. Ces scores ont servi à poser le diagnostic : les utiliser
-   serait une fuite d'étiquette. Le SRS peut servir ensuite, dans une analyse
-   séparée, pas comme feature.
-3. **Chaque sujet exclu est journalisé** avec une raison dans
-   `data/processed/exclusions_log.csv`.
-4. **Format des features :** un CSV, une ligne par sujet, première colonne
-   `subject_id` (égal à `FILE_ID` d'ABIDE).
-5. **ComBat et régression des confondeurs uniquement dans le pli
-   d'entraînement**, jamais sur tout le jeu d'un coup. Le code partagé est
-   `src/evaluation/evaluate.py`.
-6. **Pas de données dans Git.** `data/raw/`, `data/interim/`, `*.pkl`, `*.nii`,
-   `*.nii.gz` et `.venv/` sont ignorés. On versionne le code et
-   `data/processed/` (tableaux, pas les images).
+## Pour évaluer votre modèle
+Utilisez le code partagé `src/evaluation/evaluate.py` : il fait la validation leave-site-out
+(on entraîne sur 17 sites, on teste sur le 18e, et on répète). Ne réécrivez pas votre propre évaluation,
+sinon les résultats ne sont pas comparables.
 
-## Rôles
+## Installation (une seule fois)
 
-| # | Rôle | Livrable principal |
-|---|------|--------------------|
-| 1 | Chef de projet + données + validation (avec #5) | `master_table.csv`, `folds.csv`, dictionnaire, module d'évaluation |
-| 2 | sMRI | `features_smri.csv`, modèle M1-sMRI |
-| 3 | rs-fMRI | `features_fmri.csv`, modèle M1-fMRI |
-| 4 | Phénotype + fusion | M0, M2, M4 |
-| 5 | Validation + interprétation (avec #1) | Résultats, ablation, SHAP, rapport |
+**Avant de commencer** : installez [Python 3.10 ou plus](https://www.python.org/downloads/) (cochez « Add Python to PATH ») et [Git](https://git-scm.com/downloads).
+Acceptez aussi l'invitation GitHub reçue par mail.
 
-## Installation
-
-Python 3.10 ou plus récent. Depuis la racine du dépôt :
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+**1. Récupérer le projet** (dans un terminal, dans le dossier où vous voulez le mettre)
+```
+git clone https://github.com/VOTRE_NOM/Abide-prjt.git
+cd Abide-prjt
 ```
 
-Sous macOS / Linux :
+**2. Créer l'environnement Python et installer les outils**
 
-```bash
+Windows :
+```
 python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+Mac / Linux :
+```
+python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
+Quand l'environnement est actif, vous voyez `(.venv)` au début de la ligne du terminal.
+À chaque nouvelle session de travail, refaites seulement la ligne `activate`, ".venv\Scripts\activate" pour windows ou "source .venv/bin/activate" sur Mac.
 
-## Comment lancer (rôle 1)
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-python src/data/01_download_abide.py
-python src/data/02_build_master_table.py
+**3. Vérifier que tout marche**
 ```
+python src/evaluation/test_evaluate.py
+```
+Si le test se termine sans erreur, vous êtes prêt.
 
-- `01_download_abide.py` télécharge le phénotype ABIDE I et les séries
-  temporelles CC200 (CPAC) dans `data/raw/`. Le téléchargement est long.
-- `02_build_master_table.py` écrit `master_table.csv`, `exclusions_log.csv`,
-  `folds.csv` et `data_report.txt` dans `data/processed/`.
-
-Les scripts des étapes suivantes seront ajoutés dans les mêmes dossiers
-(`src/smri`, `src/fmri`, `src/fusion`, `src/evaluation`).
-
-## Arborescence
+**Rôle 3 seulement (rs-fMRI)** : il vous faut aussi les séries temporelles.
+Téléchargez `abide_cc200_timeseries.pkl` via le lien Drive et placez-le dans `data/raw/`.
+Les autres rôles n'en ont pas besoin.
 
 ```
-src/data            téléchargement et tableau maître
-src/smri            features et modèle structurels
-src/fmri            connectivité et modèle fonctionnel
-src/fusion          M0, fusion précoce, fusion tardive
-src/evaluation      leave-site-out, ComBat, bootstrap (partagé #1 et #5)
-src/interpretation  SHAP, résultats par sexe et par site
-data/raw            téléchargement brut (non versionné)
-data/interim        fichiers intermédiaires (non versionné)
-data/processed      tableaux partagés avec l'équipe (versionné)
-notebooks           explorations
-reports             rapport et figures
-```
+Ouvrez une Pull Request sur GitHub. Un autre membre la relit avant de fusionner dans `master`.
+Ne travaillez jamais directement sur `master`.
 
-## Ce qu'on partage dans le groupe
-
-Après l'étape données, envoyer le contenu de `data/processed/` :
-`master_table.csv`, `exclusions_log.csv`, `folds.csv`, `data_report.txt`,
-`variable_dictionary.md`.
+## Choix faits par l'équipe
+- Sites CMU et OHSU exclus (trop de mouvement, ou séries trop courtes).
+- Mouvement moyen maximal : 0.2 mm.
+- QI manquant : remplacé par la médiane des sites d'entraînement.
+- ComBat sur un site jamais vu : on applique l'effet moyen des sites d'entraînement.
