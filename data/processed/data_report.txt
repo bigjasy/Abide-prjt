@@ -1,0 +1,71 @@
+Rapport de données ABIDE I
+Validation prévue : leave-site-out (un site = un pli).
+Seuil de mouvement MAX_FD = 0.2 mm (strictement supérieur exclu).
+Séries de moins de 100 volumes exclues.
+Site exclu s'il reste moins de 20 sujets ou une seule classe.
+
+Téléchargés (lignes du phénotype) : 1112
+Séries temporelles téléchargées    : 1035
+Conservés                          : 856
+Exclus                             : 256 (23.0 %)
+
+Exclusions par raison
+  no_filename              77
+  too_few_volumes          26
+  missing_mean_fd           1
+  mean_fd_above_max       147
+  site_fewer_than_20        5
+
+Effectifs par site (sujets conservés)
+  site             n   TSA  contrôle  % femmes  FIQ manquant
+  CALTECH         37    19        18     21.6%             1
+  KKI             39    12        27     25.6%             0
+  LEUVEN_1        29    14        15      0.0%             0
+  LEUVEN_2        32    13        19     21.9%            32
+  MAX_MUN         42    18        24      9.5%             2
+  NYU            171    73        98     20.5%             0
+  OLIN            25    14        11     20.0%             2
+  PITT            45    22        23     15.6%             0
+  SBL             26    14        12      0.0%            21
+  SDSU            33    12        21     18.2%             0
+  STANFORD        36    17        19     22.2%             0
+  TRINITY         44    21        23      0.0%             0
+  UCLA_1          55    28        27     10.9%             0
+  UCLA_2          20     8        12     10.0%             0
+  UM_1            82    36        46     28.0%             4
+  UM_2            31    12        19      6.5%             0
+  USM             61    38        23      0.0%             0
+  YALE            48    22        26     29.2%             0
+
+Sites entièrement exclus
+  CMU          n= 27  mean_fd_above_max 22, site_fewer_than_20 5
+  OHSU         n= 28  too_few_volumes 26, no_filename 2
+
+FIQ manquant parmi les conservés : 62
+  (le code -9999 a été mis à manquant ; ce n'est pas un motif d'exclusion)
+
+Plis (numérotés à partir de 0, sites triés par nom)
+  pli  0  CALTECH
+  pli  1  KKI
+  pli  2  LEUVEN_1
+  pli  3  LEUVEN_2
+  pli  4  MAX_MUN
+  pli  5  NYU
+  pli  6  OLIN
+  pli  7  PITT
+  pli  8  SBL
+  pli  9  SDSU
+  pli 10  STANFORD
+  pli 11  TRINITY
+  pli 12  UCLA_1
+  pli 13  UCLA_2
+  pli 14  UM_1
+  pli 15  UM_2
+  pli 16  USM
+  pli 17  YALE
+
+Note : 77 sujets du phénotype ont FILE_ID = no_filename.
+Ce texte n'est pas un identifiant unique. exclusions_log.csv
+ajoute la colonne sub_id (SUB_ID ABIDE, unique) pour les retrouver.
+Handedness vient de HANDEDNESS_CATEGORY (R, L, Ambi, Mixed, L->R).
+HANDEDNESS_SCORES n'est pas utilisé : il manque pour la majorité des sujets.
