@@ -1,0 +1,10 @@
+numpy
+pandas
+scikit-learn
+nilearn
+matplotlib
+shap
+neuroHarmonize
+# neuroHarmonize 2.4.5 does not declare these, but it cannot import without them
+statsmodels
+neuroCombat

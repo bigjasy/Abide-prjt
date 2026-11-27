@@ -1,0 +1,18 @@
+# Données IRM et fichiers lourds : ne jamais les versionner
+data/raw/
+data/interim/
+*.pkl
+*.nii
+*.nii.gz
+
+# Environnement Python
+.venv/
+
+# Fichiers Python générés
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Système
+Thumbs.db
+.DS_Store
