@@ -1,0 +1,32 @@
+{
+    "model_name": "SVM_RBF_ABIDE",
+    "method": "NEUROCOMBAT_TRANSDUCTIVE",
+    "best_params": {
+        "C": 1,
+        "gamma": 0.001
+    },
+    "inner_mean_balanced_accuracy": 0.6274316418769609,
+    "n_training_subjects": 856,
+    "n_features_original": 800,
+    "n_features_after_variance_filter": 796,
+    "training_sites": [
+        "CALTECH",
+        "KKI",
+        "LEUVEN_1",
+        "LEUVEN_2",
+        "MAX_MUN",
+        "NYU",
+        "OLIN",
+        "PITT",
+        "SBL",
+        "SDSU",
+        "STANFORD",
+        "TRINITY",
+        "UCLA_1",
+        "UCLA_2",
+        "UM_1",
+        "UM_2",
+        "USM",
+        "YALE"
+    ]
+}
