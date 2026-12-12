@@ -1,7 +1,7 @@
 {
-    "selected_configuration": "engineered_svm",
-    "selected_feature_set": "engineered",
-    "selected_algorithm": "svm",
+    "selected_configuration": "original_mlp",
+    "selected_feature_set": "original",
+    "selected_algorithm": "mlp",
     "selection_rule": "AUC-ROC calculée sur les prédictions out-of-fold LOSO ; F1-score utilisé comme critère secondaire.",
     "validation": "Leave-One-Site-Out avec les folds fournis dans folds.csv",
     "number_of_folds": 18,
@@ -13,8 +13,7 @@
     "features_engineered_used": [
         "age",
         "sex",
-        "fiq",
-        "age_x_fiq"
+        "fiq"
     ],
     "target": {
         "column": "label",
@@ -22,11 +21,11 @@
         "1": "TSA"
     },
     "loso_metrics": {
-        "accuracy": 0.6051401869158879,
-        "precision": 0.5958188153310104,
-        "recall": 0.4351145038167939,
-        "f1_score": 0.5029411764705882,
-        "auc_roc": 0.6000802378557806
+        "accuracy": 0.6074766355140186,
+        "precision": 0.6067415730337079,
+        "recall": 0.4122137404580153,
+        "f1_score": 0.4909090909090909,
+        "auc_roc": 0.6163861089586116
     },
     "saved_model": "results\\M0\\best_model\\best_model_full_data.joblib",
     "note": "Le fichier joblib est réentraîné sur tous les sujets. Pour rapporter les performances, utiliser les métriques LOSO ci-dessus, et non les performances sur les données d'entraînement."

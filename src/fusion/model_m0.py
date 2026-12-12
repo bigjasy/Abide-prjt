@@ -21,12 +21,14 @@ from sklearn.metrics import (
 
 from preprocessing_m0 import load_m0_dataset
 from feature_engineering_m0 import build_m0_features
+from sklearn.linear_model import LogisticRegression
+from sklearn.neural_network import MLPClassifier
+from mlp_model import MLPDropoutClassifier
 
 RANDOM_STATE = 42
 
 
 def make_models():
-    """Créer les algorithmes candidats. Imputation/scaling restent dans les pipelines."""
     models = {
         "svm": Pipeline([
             ("imputer", SimpleImputer(strategy="median")),
@@ -44,6 +46,50 @@ def make_models():
                 n_jobs=-1
             ))
         ]),
+        "logistic_regression": Pipeline([
+            ("imputer", SimpleImputer(strategy="median")),
+            ("scaler", StandardScaler()),
+            ("classifier", LogisticRegression(
+                penalty="l2",
+                C=1.0,
+                solver="lbfgs",
+                max_iter=5000,
+                class_weight="balanced",
+                random_state=RANDOM_STATE
+            ))
+        ]),
+
+        "mlp": Pipeline([
+            ("imputer", SimpleImputer(strategy="median")),
+            ("scaler", StandardScaler()),
+            ("classifier", MLPClassifier(
+                    hidden_layer_sizes=(16, 8),
+                    activation="relu",
+                    solver="adam",
+                    alpha=0.01,
+                    batch_size=32,
+                    learning_rate_init=0.001,
+                    max_iter=1000,
+                    early_stopping=False,
+                    random_state=RANDOM_STATE
+                 ))
+            ]),
+
+        "mlp_dropout": Pipeline([
+            ("imputer", SimpleImputer(strategy="median")),
+            ("scaler", StandardScaler()),
+            ("classifier", MLPDropoutClassifier(
+                hidden_layers=(16, 8),
+                dropout=0.2,
+                learning_rate=0.001,
+                weight_decay=0.001,
+                batch_size=32,
+                epochs=200,
+                random_state=RANDOM_STATE
+            ))
+        ]),
+
+
     }
 
     try:
