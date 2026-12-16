@@ -1,0 +1,19 @@
+{
+  "selected_model": "RandomForest",
+  "selection_rule": "AUC ROC poolée, puis balanced accuracy et F1 TSA",
+  "validation": "18 plis leave-one-site-out",
+  "n_subjects": 856,
+  "n_sites": 18,
+  "n_features": 803,
+  "best_model_file": "M2_best_model.joblib",
+  "oof_metrics_exploratory": {
+    "roc_auc": 0.6311366846377482,
+    "roc_auc_ci_95_low": 0.5958286124419245,
+    "roc_auc_ci_95_high": 0.6669306248491486,
+    "balanced_accuracy": 0.5854670557653098,
+    "recall_sensitivity_TSA": 0.4020356234096692,
+    "specificity_control": 0.7688984881209503,
+    "f1_TSA": 0.48024316109422494
+  },
+  "warning": "Le modèle a été choisi à partir de ces mêmes scores LOSO. Pour une estimation finale non biaisée, faire une validation imbriquée."
+}
