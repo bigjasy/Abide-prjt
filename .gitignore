@@ -5,6 +5,13 @@ data/interim/
 *.nii
 *.nii.gz
 
+# Matrices M4 dérivées des données sujet par sujet : conserver localement.
+data/processed/features_fmri.csv
+data/processed/M4/
+data/processed/fmri_m1_predictions.csv
+results/M4/*predictions.csv
+results/M4/*.joblib
+
 # Environnement Python
 .venv/
 
