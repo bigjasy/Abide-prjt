@@ -40,5 +40,10 @@ def permutation_auc_drop(model, X, y, seed, n_repeats: int = N_REPEATS) -> np.nd
 
 
 def _scores(model, X):
+    # L'AUC ne dépend que du rang : decision_function suffit et évite le calcul
+    # des probabilités (Platt), coûteux pour le SVM.
+    if hasattr(model, "decision_function"):
+        sign = 1.0 if list(model.classes_) == [0, 1] else -1.0
+        return sign * model.decision_function(X)
     positive = list(model.classes_).index(1)
     return model.predict_proba(X)[:, positive]
