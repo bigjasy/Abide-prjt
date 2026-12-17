@@ -84,6 +84,13 @@ MODELS: dict[str, dict] = {
         "candidates": [logreg(0.001), logreg(0.005), logreg(0.01), logreg(0.05)],
         "combat": False,
     },
+    # Contrôle : le mouvement seul prédit-il le diagnostic ? (facteur de confusion fMRI)
+    "motion": {
+        "label": "Mouvement seul (contrôle)",
+        "features": PROCESSED / "features_motion.csv",
+        "candidates": [logreg(1.0)],
+        "combat": False,
+    },
 }
 
 

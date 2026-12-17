@@ -7,6 +7,7 @@ Chaque fichier : une ligne par sujet, première colonne ``subject_id``.
 - ``features_fmri.csv``      : 19 900 connexions CC200 (rôle 3).
 - ``features_m2.csv``        : phénotype + sMRI (rôle 4, M2).
 - ``features_m4.csv``        : phénotype + sMRI + fMRI (rôle 4, M4).
+- ``features_motion.csv``    : mouvement moyen seul (contrôle de confusion, pas un modèle).
 
 Aucune imputation ni standardisation ici : elles se font dans les plis.
 
@@ -30,6 +31,7 @@ FMRI = PROCESSED / "features_fmri.csv"
 SMRI = PROCESSED / "features_smri.csv"
 M2 = PROCESSED / "features_m2.csv"
 M4 = PROCESSED / "features_m4.csv"
+MOTION = PROCESSED / "features_motion.csv"
 
 # Colonnes du fichier sMRI qui ne sont pas des mesures cérébrales.
 SMRI_METADATA = {
@@ -89,6 +91,8 @@ def _strict_align(frame: pd.DataFrame, name: str) -> pd.DataFrame:
 
 def main() -> None:
     phenotype = build_phenotype()
+    motion = pd.read_csv(MASTER, dtype={"subject_id": str})[["subject_id", "mean_fd"]]
+    _strict_align(motion, "mouvement").to_csv(MOTION, index=False)
     smri = build_smri()
     smri.to_csv(SMRI, index=False)
     m2 = fuse(phenotype, smri)
