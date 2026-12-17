@@ -50,6 +50,11 @@ def build_smri(structural: Path = STRUCTURAL) -> pd.DataFrame:
         c for c in raw.columns
         if c not in SMRI_METADATA and pd.api.types.is_numeric_dtype(raw[c])
     ]
+    # Les 4 hypo-intensités (aseg) valent 0 chez tous les sujets : aucune
+    # information, et ComBat divise par leur variance nulle. Ce filtre ne
+    # regarde ni le diagnostic ni le site (le rôle 2 fait de même : 800 -> 796).
+    constant = [c for c in columns if raw[c].nunique(dropna=True) <= 1]
+    columns = [c for c in columns if c not in constant]
     ids = raw["Participant"].astype(str).str.strip().rename("subject_id")
     frame = pd.concat([ids, raw.loc[:, columns]], axis=1)
     return _strict_align(frame, "sMRI")
