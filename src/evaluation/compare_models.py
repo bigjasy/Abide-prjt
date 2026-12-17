@@ -406,6 +406,61 @@ def write_tables(models_tab, comp, groups):
     (TABLES / "sous_groupes.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+MACRO = {"m0": "Mzero", "smri": "Smri", "smri_combat": "SmriCombat", "m1": "Mone",
+         "m2": "Mtwo", "m4": "Mfour", "motion": "Motion"}
+
+
+def write_macros(models_tab, comp) -> None:
+    """Chiffres cités dans le texte du rapport : ``\\aucMone``, ``\\pholmMfourMone``…
+
+    Une permutation pas encore calculée (Colab) devient ``\\todo{...}``.
+    """
+    lines = ["% Fichier généré par src/evaluation/compare_models.py : ne pas modifier."]
+    for r in models_tab.itertuples():
+        k = MACRO[r.model]
+        lines += [
+            f"\\newcommand{{\\auc{k}}}{{{_f(r.auc)}}}",
+            f"\\newcommand{{\\ci{k}}}{{[{_f(r.ci_low)}\\,; {_f(r.ci_high)}]}}",
+            f"\\newcommand{{\\medsite{k}}}{{{_f(r.median_site_auc)}}}",
+            f"\\newcommand{{\\sens{k}}}{{{_f(r.sensitivity_inner)}}}",
+            f"\\newcommand{{\\spec{k}}}{{{_f(r.specificity_inner)}}}",
+            f"\\newcommand{{\\bacc{k}}}{{{_f(r.balanced_accuracy_inner)}}}",
+            f"\\newcommand{{\\brier{k}}}{{{_f(r.brier)}}}",
+            f"\\newcommand{{\\chosen{k}}}{{{_tex_text(r.most_chosen)}}}",
+            f"\\newcommand{{\\nchosen{k}}}{{{r.chosen_counts[r.most_chosen]}}}",
+            f"\\newcommand{{\\reported{k}}}{{{_f(REPORTED_AUC[r.model]) if r.model in REPORTED_AUC else '--'}}}",
+        ]
+        perm = RESULTS / f"permutation_{r.model}.json"
+        if perm.is_file():
+            info = json.loads(perm.read_text("utf-8"))
+            sign = "\\leq" if info["p_is_bound"] else "="
+            lines += [
+                f"\\newcommand{{\\perm{k}}}{{$p {sign} {info['p_value']:.4f}$}}",
+                f"\\newcommand{{\\permnull{k}}}{{{_f(info['null_mean'])}}}",
+                f"\\newcommand{{\\permn{k}}}{{{info['n_permutations']}}}",
+            ]
+        else:
+            lines += [
+                f"\\newcommand{{\\perm{k}}}{{\\todo{{p {r.model} (Colab)}}}}",
+                f"\\newcommand{{\\permnull{k}}}{{\\todo{{moyenne nulle {r.model}}}}}",
+                f"\\newcommand{{\\permn{k}}}{{\\todo{{1000}}}}",
+            ]
+    for r in comp.itertuples():
+        k = MACRO[r.a] + MACRO[r.b]
+        lines += [
+            f"\\newcommand{{\\delta{k}}}{{{r.delta:+.3f}}}",
+            f"\\newcommand{{\\boot{k}}}{{[{r.boot_low:+.3f}\\,; {r.boot_high:+.3f}]}}",
+            f"\\newcommand{{\\pdelong{k}}}{{{_p(r.p_delong)}}}",
+            f"\\newcommand{{\\pholm{k}}}{{{_p(r.p_holm)}}}",
+        ]
+    TABLES.mkdir(parents=True, exist_ok=True)
+    (TABLES / "chiffres.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _tex_text(text: str) -> str:
+    return str(text).replace("_", "\\_").replace("%", "\\%")
+
+
 def _write_motion_table(motion: pd.DataFrame) -> None:
     lines = []
     for r in motion.itertuples():
@@ -441,6 +496,7 @@ def main() -> None:
     plot_subgroups(groups, main_models, FIGURES / "sous_groupes.png")
     plot_nested_vs_reported(models_tab, FIGURES / "rapporte_vs_imbrique.png")
     write_tables(models_tab, comp, groups)
+    write_macros(models_tab, comp)
 
     pd.set_option("display.width", 200)
     print(models_tab[["model", "auc", "ci_low", "ci_high", "median_site_auc",
