@@ -31,8 +31,8 @@ def measure_type(name: str) -> str:
     lowered = name.lower()
     if name in ("age", "sex", "fiq"):
         return "phénotype"
-    if lowered.startswith("aseg"):
-        return "sous-cortical / LCR (aseg)"
+    if lowered.startswith("aseg") or not lowered.startswith(("lh_", "rh_")):
+        return "sous-cortical / global"
     for key, label in (("thickness", "épaisseur"), ("area", "surface"), ("volume", "volume"),
                        ("curvind", "courbure"), ("foldind", "plissement")):
         if key in lowered:
@@ -41,7 +41,7 @@ def measure_type(name: str) -> str:
 
 
 def short_name(name: str) -> str:
-    name = re.sub(r"^(lh|rh)_aparc(\.a2009s)?_table_(thickness|area|volume(_1)?)_", "", name)
+    name = re.sub(r"^(lh|rh)_aparc(\.|_)?(a2009s_)?table_(thickness|area|volume(_1)?)_", "", name)
     return name.replace("aseg_table_", "")
 
 
@@ -82,7 +82,7 @@ def plot_top(table: pd.DataFrame, title: str, path: Path, n: int = 20) -> None:
     fig, ax = plt.subplots(figsize=(6.2, 4.8))
     colors = ["#c0392b" if c > 0 else "#2c7bb6" for c in top.get("mean_coef", pd.Series(0, index=top.index))]
     ax.barh(range(n), top.auc_drop * 100, color=colors if "mean_coef" in top else "#e67e22")
-    ax.set_yticks(range(n), top.feature, fontsize=6)
+    ax.set_yticks(range(n), top.short, fontsize=6)
     ax.axvline(0, color="black", lw=0.6)
     ax.set_xlabel("baisse d'AUC quand la variable est mélangée (points ×100)")
     ax.set_title(title)
@@ -113,7 +113,7 @@ def write_latex(table: pd.DataFrame, path: Path, n: int = 10) -> None:
     for r in table.head(n).itertuples():
         coef = f"{r.mean_coef:+.3f}" if hasattr(r, "mean_coef") and np.isfinite(r.mean_coef) else "--"
         lines.append(
-            f"\\texttt{{{r.feature.replace('_', chr(92) + '_')}}} & {r.type} & "
+            f"\\texttt{{{r.short.replace('_', chr(92) + '_')}}} & {r.type} & "
             f"{r.auc_drop * 100:.2f} & {r.frac_sites_positive * 100:.0f}\\% & {coef} \\\\"
         )
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
