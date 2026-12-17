@@ -438,12 +438,14 @@ def write_macros(models_tab, comp) -> None:
                 f"\\newcommand{{\\perm{k}}}{{$p {sign} {info['p_value']:.4f}$}}",
                 f"\\newcommand{{\\permnull{k}}}{{{_f(info['null_mean'])}}}",
                 f"\\newcommand{{\\permn{k}}}{{{info['n_permutations']}}}",
+                f"\\newcommand{{\\permobs{k}}}{{{_f(info['observed_auc'])}}}",
             ]
         else:
             lines += [
                 f"\\newcommand{{\\perm{k}}}{{\\todo{{p {r.model} (Colab)}}}}",
                 f"\\newcommand{{\\permnull{k}}}{{\\todo{{moyenne nulle {r.model}}}}}",
                 f"\\newcommand{{\\permn{k}}}{{\\todo{{1000}}}}",
+                f"\\newcommand{{\\permobs{k}}}{{\\todo{{AUC}}}}",
             ]
     for r in comp.itertuples():
         k = MACRO[r.a] + MACRO[r.b]
