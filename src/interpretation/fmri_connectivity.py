@@ -154,7 +154,7 @@ def plot_matrix(conn: pd.DataFrame, path: Path, title: str) -> None:
     cb = fig.colorbar(im, ax=ax, fraction=0.046)
     cb.set_label("coefficient moyen (rouge : plus fort chez TSA)")
     fig.tight_layout()
-    fig.savefig(path, dpi=200)
+    fig.savefig(path, dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -166,22 +166,22 @@ def plot_top_connections(conn: pd.DataFrame, path: Path, n: int = 20) -> None:
     colors = np.where(top.mean_coef > 0, "#c0392b", "#2c7bb6")
     fig, ax = plt.subplots(figsize=(6.4, 5.0))
     ax.barh(range(n), top.mean_coef, xerr=top.sd_coef, color=colors, ecolor="#555", error_kw={"lw": 0.6})
-    for y, (c, f) in enumerate(zip(top.mean_coef, top.top1pct_freq)):
-        ax.text(c, y, f"  {f:.0%}" if c > 0 else f"{f:.0%}  ", va="center",
+    for y, (c, s, f) in enumerate(zip(top.mean_coef, top.sd_coef, top.top1pct_freq)):
+        ax.text(c + np.sign(c) * s, y, f"  {f:.0%}" if c > 0 else f"{f:.0%}  ", va="center",
                 ha="left" if c > 0 else "right", fontsize=6)
     ax.set_yticks(range(n), labels, fontsize=6)
     ax.axvline(0, color="black", lw=0.6)
-    ax.set_xlabel("coefficient moyen sur 18 plis (± écart-type) ; % = plis où la connexion est dans le top 1 %")
-    ax.set_title("20 connexions les plus influentes (rouge : hyper-connectivité TSA)")
+    ax.set_xlabel("coefficient moyen sur 18 plis (± écart-type)\n% : part des plis où la connexion est dans le top 1 %")
+    ax.set_title("20 connexions les plus influentes\nrouge : plus forte chez TSA ; bleu : plus faible")
     fig.tight_layout()
-    fig.savefig(path, dpi=200)
+    fig.savefig(path, dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
 def plot_lobes(mat: pd.DataFrame, path: Path) -> None:
     plt = _plt()
     fig, ax = plt.subplots(figsize=(4.6, 4.0))
-    im = ax.imshow(mat.to_numpy(), cmap="viridis")
+    im = ax.imshow(mat.to_numpy() * 1e4, cmap="viridis")
     ax.set_xticks(range(len(mat)), mat.columns, rotation=45, ha="right")
     ax.set_yticks(range(len(mat)), mat.index)
     for i in range(len(mat)):
@@ -192,7 +192,7 @@ def plot_lobes(mat: pd.DataFrame, path: Path) -> None:
     ax.set_title("|coefficient| moyen par paire de lobes (×1e-4)")
     fig.colorbar(im, ax=ax, fraction=0.046)
     fig.tight_layout()
-    fig.savefig(path, dpi=200)
+    fig.savefig(path, dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
