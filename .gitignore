@@ -23,3 +23,9 @@ __pycache__/
 # Système
 Thumbs.db
 .DS_Store
+
+# Jeux de caractéristiques du rôle 5 : régénérés par src/evaluation/feature_sets.py
+data/processed/features_smri.csv
+data/processed/features_m2.csv
+data/processed/features_m4.csv
+data/processed/ABIDE_structural_enriched.csv
