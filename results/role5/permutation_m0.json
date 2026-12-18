@@ -1,0 +1,21 @@
+{
+  "model": "m0",
+  "label": "M0 phénotype",
+  "config": "LogReg C=1",
+  "observed_auc": 0.5936941838546046,
+  "n_permutations": 1000,
+  "n_ge": 0,
+  "p_value": 0.000999000999000999,
+  "p_is_bound": true,
+  "null_mean": 0.4789246148857709,
+  "null_sd": 0.03261155572936898,
+  "null_q95": 0.5260876076478768,
+  "seeds": [
+    20261217,
+    20262217,
+    20263217,
+    20264217,
+    20265217
+  ],
+  "missing_blocks": []
+}

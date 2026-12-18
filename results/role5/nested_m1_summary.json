@@ -1,0 +1,25 @@
+{
+  "model": "m1",
+  "label": "M1 fMRI",
+  "n_subjects": 856,
+  "n_features": 19900,
+  "combat": false,
+  "candidates": [
+    "LogReg C=0.001",
+    "LogReg C=0.005",
+    "LogReg C=0.01",
+    "LogReg C=0.05"
+  ],
+  "pooled_auc": 0.740232689781764,
+  "ci_low": 0.7062950076048807,
+  "ci_high": 0.774015980058332,
+  "median_site_auc": 0.7405969634230504,
+  "sensitivity_inner_threshold": 0.6030534351145038,
+  "specificity_inner_threshold": 0.7084233261339092,
+  "balanced_accuracy_inner_threshold": 0.6557383806242065,
+  "chosen_counts": {
+    "LogReg C=0.001": 18
+  },
+  "audit": "OK",
+  "seconds": 2417.9
+}
