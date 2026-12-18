@@ -352,9 +352,9 @@ def plot_nested_vs_reported(models_tab, path):
     ax.invert_yaxis()
     ax.axvline(0.5, color="black", lw=0.8, ls=":")
     ax.set_xlabel("AUC poolée leave-site-out")
-    ax.legend(fontsize=7, frameon=False, loc="lower right")
+    ax.legend(fontsize=7, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
     fig.tight_layout()
-    fig.savefig(path, dpi=200)
+    fig.savefig(path, dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 

@@ -35,7 +35,7 @@ from evaluation.role5_models import FOLDS, PROCESSED, RESULTS  # noqa: E402
 warnings.filterwarnings("ignore")
 FIGURES = ROOT / "rapport" / "figures"
 SETS = {
-    "sMRI (800)": PROCESSED / "features_smri.csv",
+    "sMRI (796)": PROCESSED / "features_smri.csv",
     "fMRI (19 900)": PROCESSED / "features_fmri.csv",
 }
 N_PCA = 200  # fMRI : réduction ajustée dans le pli, pour que la régression reste rapide
