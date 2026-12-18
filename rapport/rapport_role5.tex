@@ -1,0 +1,674 @@
+% Rapport du rôle 5 — Validation et interprétation (ABIDE I)
+% Compiler avec pdfLaTeX sur Overleaf. Les tableaux de tables/ et les chiffres de
+% tables/chiffres.tex sont générés par src/evaluation/compare_models.py et
+% src/interpretation/*.py : relancer ces scripts puis recompiler.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[À compléter : #1]}}}
+\newcommand{\figsiexiste}[3]{%
+  \IfFileExists{figures/#1}{\includegraphics[width=#2]{#1}}{\fbox{\parbox{#2}{\centering\todo{#3}}}}}
+\input{tables/chiffres.tex}
+
+\title{Détection de l'autisme par IRM (ABIDE I)\\[4pt]
+\large Rôle 5 : validation finale et interprétation des modèles}
+\author{Rôle 5 — Validation et interprétation}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Le rôle~5 a revalidé tous les modèles du projet avec une validation leave-site-out
+\emph{imbriquée} : le choix du modèle et du seuil se fait sans jamais voir le site de test.
+Sur 856 sujets et 18 sites, l'AUC est de \aucMzero{} pour le phénotype, \aucSmriCombat{} pour la
+sMRI (au lieu de 0.649 : le ComBat du rôle~2 voyait le site de test), \aucMtwo{} pour
+phénotype + sMRI, \aucMone{} \ciMone{} pour la connectivité fMRI et \aucMfour{} pour la fusion
+complète. La fMRI est la seule modalité qui dépasse nettement le phénotype ($p$ Holm
+\pholmMoneMzero) ; la fusion n'améliore pas la fMRI seule ($p$ = \pdelongMfourMone). Le modèle fMRI
+fonctionne sur les 18 sites, chez les femmes comme chez les hommes et à tous les âges. Il ne se
+réduit pas au mouvement, qui prédit pourtant le diagnostic à lui seul (AUC \aucMotion).
+Ses poids les plus stables portent sur des connexions temporales, orbitofrontales, thalamiques
+et hippocampiques. Le test de permutation confirme M0 (\permMzero) ; ceux des autres modèles
+sont prêts à être lancés sur Colab par blocs.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%===========================================================================
+\section{Rôle 5 dans le projet}
+
+Le projet prédit le diagnostic de trouble du spectre de l'autisme (TSA) à partir de
+l'IRM structurelle (sMRI), de l'IRM fonctionnelle de repos (rs-fMRI) et de données
+phénotypiques (âge, sexe, QI), sur 856 sujets de 18 sites d'ABIDE~I. Le rôle~1 a construit
+les données, les plis et l'outil d'évaluation partagé ; les rôles~2, 3 et~4 ont construit
+les modèles sMRI, fMRI et de fusion.
+
+Le rôle~5 a deux missions :
+\begin{enumerate}
+  \item \textbf{Validation} : donner pour chaque modèle un chiffre de performance non biaisé
+  et comparable, vérifier l'absence de fuite de données, tester si les performances
+  dépassent le hasard et si les différences entre modèles sont réelles ;
+  \item \textbf{Interprétation} : identifier ce que les modèles utilisent (connexions, régions,
+  variables phénotypiques) et vérifier qu'ils n'exploitent pas des facteurs de confusion
+  (site, mouvement).
+\end{enumerate}
+
+%===========================================================================
+\section{Données et protocole commun}
+
+\subsection{Données}
+Les 856 sujets retenus par le rôle~1 (393 TSA, 463 témoins) proviennent de 18 sites
+(CMU et OHSU exclus ; mouvement moyen $\leq$ 0.2~mm ; séries d'au moins 100 volumes).
+Quatre jeux de caractéristiques sont utilisés, tous au format commun
+(une ligne par sujet, première colonne \texttt{subject\_id}) :
+
+\begin{center}
+\begin{tabular}{lrl}
+\toprule
+Jeu & Variables & Origine \\
+\midrule
+Phénotype (M0) & 3 & âge, sexe, QI total (rôle 1) \\
+sMRI & 796 & mesures FreeSurfer : épaisseur, surface, volume, courbure, aseg (rôle 2) \\
+fMRI (M1) & 19\,900 & connectivité CC200, corrélation de Pearson + Fisher-$z$ (rôle 3) \\
+M2 & 799 & phénotype + sMRI (rôle 4) \\
+M4 & 20\,699 & phénotype + sMRI + fMRI (rôle 4) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Quatre variables sMRI (hypo-intensités de la substance blanche, \texttt{aseg}) valent 0 chez
+tous les sujets : elles sont retirées (filtre indépendant du diagnostic et du site,
+comme le filtre de variance du rôle~2).
+ADOS, ADI-R et SRS ne sont jamais utilisés en entrée (refus automatique dans \texttt{evaluate.py}).
+
+\subsection{Validation leave-site-out}
+Chaque site forme un pli (\texttt{folds.csv}) : on entraîne sur 17 sites et on teste sur le
+18\textsuperscript{e}, jamais vu. L'imputation (médiane), la standardisation et
+ComBat sont ajustés sur les seuls sujets d'entraînement ; pour un site jamais vu, ComBat
+applique l'effet de site moyen des sites d'entraînement. L'AUC est calculée sur les
+856 prédictions poolées ; l'intervalle de confiance à 95~\% vient de 1000 rééchantillonnages
+bootstrap de ces prédictions.
+
+\subsection{Pourquoi une validation imbriquée}
+Les rôles~2 à~4 ont chacun comparé plusieurs configurations (algorithmes, hyperparamètres)
+et rapporté le score leave-site-out \emph{de la meilleure}. Ce score sert alors à la fois
+à choisir et à évaluer : il est optimiste, d'autant plus que le nombre de configurations
+est grand (10 pour M1, 38 pour M2, 20 pour M4). Les rôles~2 et~4 le signalent eux-mêmes.
+
+Le rôle~5 refait donc l'évaluation avec une \textbf{validation leave-site-out imbriquée}
+(figure~\ref{fig:protocole}) : dans chaque pli externe, le choix du candidat et du seuil de
+décision se fait par un leave-site-out \emph{interne} aux 17 sites d'entraînement. Le site
+de test n'intervient qu'une fois, pour prédire.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=8mm, inner sep=4pt},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}]
+  \node[box, fill=gray!10, minimum width=13.5cm] (all) {856 sujets, 18 sites};
+  \node[box, fill=blue!8, below left=9mm and -6.6cm of all, minimum width=8.6cm] (train)
+       {17 sites d'entraînement};
+  \node[box, fill=red!10, right=6mm of train, minimum width=4.2cm] (test) {1 site de test\\(jamais vu)};
+  \node[box, fill=blue!4, below=8mm of train, minimum width=8.6cm, text width=8.2cm] (inner)
+       {\textbf{Boucle interne} : leave-site-out sur les 17 sites (16 / 1)\\
+        imputation, standardisation, ComBat ajustés sur 16 sites\\
+        $\Rightarrow$ AUC interne de chaque candidat, choix du meilleur\\
+        $\Rightarrow$ seuil de Youden sur les prédictions internes};
+  \node[box, fill=blue!8, below=7mm of inner, minimum width=8.6cm] (refit)
+       {Réajustement du candidat choisi sur les 17 sites};
+  \node[box, fill=red!10, right=6mm of refit, minimum width=4.2cm] (pred)
+       {Prédiction et\\décision au seuil};
+  \draw[arr] (all) -- (train);
+  \draw[arr] (all) -- (test);
+  \draw[arr] (train) -- (inner);
+  \draw[arr] (inner) -- (refit);
+  \draw[arr] (refit) -- (pred);
+  \draw[arr, dashed] (test) -- (pred);
+  \node[font=\small, below=5mm of pred, align=center] (rep) {répété pour les 18 sites\\$\Rightarrow$ 856 prédictions hors site};
+  \draw[arr] (pred) -- (rep);
+\end{tikzpicture}
+\caption{Validation leave-site-out imbriquée (\texttt{src/evaluation/nested.py}).
+Le site de test ne sert ni au prétraitement, ni au choix du modèle, ni au choix du seuil.}
+\label{fig:protocole}
+\end{figure}
+
+Les grilles de candidats (\texttt{src/evaluation/role5\_models.py}) reprennent les familles
+retenues par chaque rôle : régression logistique L2 à plusieurs valeurs de $C$ pour tous les
+modèles, SVM RBF (rôle~2) pour le phénotype, la sMRI et M2, ExtraTrees (meilleur M2 du rôle~4)
+pour M2. Pour M1 et M4, la grille de $C$ encadre la valeur retenue par les rôles~3 et~4
+($C=0.005$).
+
+\paragraph{Contrôles de l'implémentation.}
+\begin{itemize}
+  \item Avec un seul candidat, la validation imbriquée redonne exactement les prédictions de
+  \texttt{evaluate.leave\_site\_out} (AUC 0.594 de la baseline du rôle~1) : les deux codes
+  appliquent les mêmes étapes dans le pli (\texttt{test\_nested.py}).
+  \item Pour chaque pli, un audit vérifie qu'aucun sujet du site de test n'a servi à
+  l'imputation, la standardisation, ComBat, au choix du modèle ou à l'entraînement, et que
+  ce site est absent de la boucle interne (\texttt{assert\_nested\_no\_leakage}).
+\end{itemize}
+
+%===========================================================================
+\section{Audit du travail des rôles 1 à 4}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{l l r X}
+\toprule
+Rôle & Modèle & AUC rapportée & Constat du rôle 5 \\
+\midrule
+1 & Baseline phénotype (LogReg) & 0.594 & Évaluation partagée correcte : ComBat sans fuite, audit, bootstrap, permutation (p $\leq$ 0.001). Pas de choix de modèle : chiffre non biaisé. \\
+2 & sMRI, SVM RBF + NeuroCombat & 0.649 & \textbf{Fuite} : NeuroCombat est ajusté sur le train \emph{et} les données $X$ du site de validation (« transductif », \texttt{svm.py}). Le site de test participe à l'harmonisation : non conforme à la règle~3. Sans harmonisation : 0.606. \\
+3 & M1 fMRI, LogReg L2 $C=0.005$ & 0.735 & Prétraitement correctement placé dans le pli ; mais meilleur de 10 candidats choisi sur le score rapporté. \\
+4 & M0 phénotype (MLP) & 0.616 & Meilleur de 12 configurations choisi sur le score rapporté. \\
+4 & M2 phénotype + sMRI (ExtraTrees) & 0.633 & Meilleur de 38 réglages choisi sur le score rapporté (signalé par le rôle 4). \\
+4 & M4 fusion complète (LogReg $C=0.005$) & 0.738 & Sélection de variables dans le pli (correct) ; meilleur de 20 configurations choisi sur le score rapporté (signalé). \\
+\bottomrule
+\end{tabularx}
+\caption{Résultats rapportés par chaque rôle et points relevés à l'audit du code.}
+\label{tab:audit}
+\end{table}
+
+Aucun test de permutation n'avait été fait pour M1, M2 et M4, ni de comparaison statistique
+entre modèles : la différence M4 -- M1 (0.738 contre 0.735) est donnée sans test, alors que les
+intervalles se chevauchent presque entièrement.
+
+%===========================================================================
+\section{Performances en validation imbriquée}
+
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l r c c c c c c c}
+\toprule
+Modèle & Var. & AUC rapportée & \textbf{AUC imbriquée} & IC 95 \% & AUC méd. sites & Sens. & Spéc. & Brier \\
+\midrule
+\input{tables/modeles.tex}
+\bottomrule
+\end{tabular}
+\caption{Validation leave-site-out imbriquée, 856 sujets. Sensibilité et spécificité au seuil
+de Youden choisi dans la boucle interne (donc sans regarder le site de test).
+« Mouvement seul » est un contrôle, pas un modèle candidat.}
+\label{tab:modeles}
+\end{table}
+
+\paragraph{Lecture.}
+\begin{itemize}
+  \item \textbf{fMRI (M1) et fusion (M4)} : en validation imbriquée, M1 obtient \aucMone{}
+  \ciMone{} et M4 \aucMfour{} \ciMfour, au niveau des scores rapportés (0.735 et 0.738).
+  Ces scores n'étaient donc pas gonflés par le choix du modèle : les candidats comparés
+  (régressions logistiques de $C$ voisins) donnent des performances très proches.
+  La boucle interne retient le $C$ le plus régularisé de la grille ($C = 0.001$) dans les
+  18 plis, pour M1 comme pour M4 : l'optimum est peut-être plus bas (voir les limites).
+  \item \textbf{sMRI} : \aucSmri{} sans harmonisation et \aucSmriCombat{} avec ComBat ajusté
+  sans le site de test. Le 0.649 du rôle~2 venait de la fuite du ComBat transductif et du choix
+  du modèle : il ne doit plus être cité. Le SVM RBF est retenu dans tous les plis.
+  \item \textbf{Phénotype (M0)} : \aucMzero{} \ciMzero. Le choix entre régression logistique et
+  SVM, fait sur les 17 sites d'entraînement, coûte un peu par rapport à la régression logistique
+  seule du rôle~1 (0.594). Le 0.616 du MLP du rôle~4 est optimiste.
+  \item \textbf{M2 (phénotype + sMRI)} : \aucMtwo{} \ciMtwo{}, à comparer au 0.633 rapporté.
+  La boucle interne retient l'ExtraTrees du rôle~4 dans \nchosenMtwo{} plis sur 18, et le SVM RBF
+  dans les autres.
+  \item Le \textbf{mouvement seul} (déplacement moyen, FD) atteint \aucMotion{} \ciMotion :
+  autant que le phénotype. Ce facteur de confusion est étudié en section~\ref{sec:confusion}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\centering
+  \includegraphics[width=\linewidth]{roc_modeles.png}
+  \caption{Courbes ROC}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+  \includegraphics[width=\linewidth]{rapporte_vs_imbrique.png}
+  \caption{AUC rapportée par chaque rôle (croix) et imbriquée (point, IC 95~\%)}
+\end{subfigure}
+\caption{Performances en validation imbriquée.}
+\label{fig:roc}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{forest_sites.png}
+\caption{AUC de chaque site tenu à l'écart (IC bootstrap 95~\%). Les petits sites ont des
+intervalles très larges : on ne cite pas l'AUC d'un site seul.}
+\label{fig:forest}
+\end{figure}
+
+Pour M1, les 18 sites tenus à l'écart ont tous une AUC supérieure à 0.5 (de 0.59 pour MAX\_MUN
+à 0.90 pour UM\_2 ; médiane \medsiteMone). Le modèle se généralise donc à des scanners jamais vus,
+même si la variabilité entre sites reste grande. M4 suit exactement le même profil. À l'inverse,
+M0 n'est au-dessus de 0.5 que sur 10 sites sur 18 (de 0.34 à 0.77), et la sMRI avec ComBat sur
+16 sites (de 0.33 à 0.85).
+
+%===========================================================================
+\section{Tests à étiquettes permutées}
+
+Pour chaque modèle, on mélange le diagnostic (les sites restent fixes) et on rejoue toute la
+validation leave-site-out avec \texttt{evaluate.leave\_site\_out}. On fixe la configuration la plus
+souvent choisie par la validation imbriquée. Les 1000 permutations sont découpées en
+5 blocs de 200, chacun avec sa propre graine et enregistré dès qu'il est fini
+(\texttt{permutation\_blocks.py}, notebook Colab) ; \texttt{merge\_permutations.py} fusionne
+les blocs et calcule
+\[
+p = \frac{\#\{\text{AUC permutée} \geq \text{AUC observée}\} + 1}{1000 + 1},
+\]
+dont la plus petite valeur possible est $1/1001 \approx 0.001$.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{l l c c c c}
+\toprule
+Modèle & Configuration fixe & AUC observée & Permutations & AUC moyenne sous $H_0$ & $p$ \\
+\midrule
+M0 phénotype & \chosenMzero & \permobsMzero & \permnMzero & \permnullMzero & \permMzero \\
+sMRI + ComBat & \chosenSmriCombat & \permobsSmriCombat & \permnSmriCombat & \permnullSmriCombat & \permSmriCombat \\
+M1 fMRI & \chosenMone & \permobsMone & \permnMone & \permnullMone & \permMone \\
+M2 phénotype + sMRI & \chosenMtwo & \permobsMtwo & \permnMtwo & \permnullMtwo & \permMtwo \\
+M4 fusion & \chosenMfour & \permobsMfour & \permnMfour & \permnullMfour & \permMfour \\
+\bottomrule
+\end{tabular}
+\caption{Tests à étiquettes permutées (1000 permutations, 5 blocs de 200).}
+\label{tab:perm}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\figsiexiste{permutation_m1.png}{0.48\textwidth}{figure M1 après fusion des blocs}\hfill
+\figsiexiste{permutation_m4.png}{0.48\textwidth}{figure M4 après fusion des blocs}
+\caption{Distributions nulles (AUC sous étiquettes permutées) et AUC observée.}
+\end{figure}
+
+Pour M0, les 1000 permutations ont été faites en local : aucune n'atteint l'AUC observée
+(\permobsMzero ; moyenne sous $H_0$ : \permnullMzero), donc \permMzero, ce qui confirme le
+résultat du rôle~1. Pour les autres modèles, les blocs sont à lancer sur Colab
+(\texttt{notebooks/role5\_permutations\_colab.ipynb}). Le tableau se met à jour en relançant
+\texttt{merge\_permutations.py} puis \texttt{compare\_models.py}.
+
+%===========================================================================
+\section{Comparaisons entre modèles}
+
+Les modèles prédisent les mêmes 856 sujets, chacun hors de son site : les comparaisons sont
+\emph{appariées}. On utilise le test de DeLong pour la différence de deux AUC corrélées, un
+bootstrap apparié (2000 tirages) pour l'intervalle de la différence, et la correction de Holm
+pour les 9 comparaisons.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{l c c c c c}
+\toprule
+Comparaison & $\Delta$AUC & IC 95 \% bootstrap & $z$ & $p$ DeLong & $p$ Holm \\
+\midrule
+\input{tables/comparaisons.tex}
+\bottomrule
+\end{tabular}
+\caption{Différences d'AUC appariées (validation imbriquée).}
+\label{tab:comparaisons}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{La fMRI est la seule modalité qui dépasse nettement le phénotype} : M1 -- M0
+  = \deltaMoneMzero{} (IC \bootMoneMzero, $p$ Holm \pholmMoneMzero), et M1 dépasse aussi M2
+  (\deltaMoneMtwo, $p$ Holm \pholmMoneMtwo).
+  \item \textbf{La sMRI n'apporte pas de gain démontré} : sMRI -- M0 = \deltaSmriMzero{}
+  (IC \bootSmriMzero, $p$ = \pdelongSmriMzero) et M2 -- M0 = \deltaMtwoMzero{}
+  ($p$ = \pdelongMtwoMzero). Ajouter le phénotype à la sMRI ne change rien
+  (M2 -- sMRI = \deltaMtwoSmri).
+  \item \textbf{ComBat ne change pas la performance sMRI} (\deltaSmriCombatSmri, $p$ = \pdelongSmriCombatSmri).
+  \item \textbf{La fusion complète n'améliore pas M1} : M4 -- M1 = \deltaMfourMone{}
+  (IC \bootMfourMone, $p$ = \pdelongMfourMone). L'écart de 0.003 entre les AUC rapportées par les
+  rôles~3 et~4 (0.735 et 0.738) n'est pas une amélioration.
+\end{itemize}
+
+%===========================================================================
+\section{Calibration et seuil de décision}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{calibration.png}
+\caption{Calibration des probabilités hors site (déciles). Brier : plus bas = mieux ; 0.25 pour une
+prédiction constante à 0.5.}
+\label{fig:calibration}
+\end{figure}
+
+Les probabilités de M1 et M4 sont les mieux calibrées (Brier \brierMone{} et \brierMfour{},
+contre \brierMzero{} pour M0, proche d'une prédiction constante). Au seuil de Youden choisi dans
+la boucle interne, M1 atteint une sensibilité de \sensMone{} et une spécificité de \specMone{}
+(balanced accuracy \baccMone). Pour M0, le même procédé donne un seuil déséquilibré
+(sensibilité \sensMzero{}, spécificité \specMzero) : avec un signal faible, le seuil choisi sur
+les autres sites se transfère mal.
+
+%===========================================================================
+\section{Sous-groupes et facteurs de confusion}\label{sec:confusion}
+
+\subsection{Sexe, âge, QI, mouvement}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{l r c c c}
+\toprule
+Sous-groupe & $n$ & M0 phénotype & M1 fMRI & M4 fusion \\
+\midrule
+\input{tables/sous_groupes.tex}
+\bottomrule
+\end{tabular}
+\caption{AUC par sous-groupe (IC bootstrap 95~\%), sur les prédictions imbriquées. Quatre sites
+n'ont aucune femme (LEUVEN\_1, SBL, TRINITY, USM) ; la ligne « Hommes (sites avec femmes) »
+compare les hommes sur les mêmes sites que les femmes.}
+\label{tab:sousgroupes}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{sous_groupes.png}
+\caption{AUC par sous-groupe.}
+\end{figure}
+
+Les performances de M1 et M4 sont stables d'un sous-groupe à l'autre : femmes 0.73, hommes
+0.74 (0.74 aussi sur les seuls sites qui incluent des femmes), enfants 0.73, adolescents 0.77,
+adultes 0.72. Les intervalles se chevauchent largement et l'effectif féminin (137) reste petit.
+M0 s'effondre chez les 62 sujets sans QI (0.44) : leur QI est remplacé par la médiane, et le
+modèle n'a alors presque plus d'information. M1, qui n'utilise pas le QI, n'est pas touché (0.72).
+
+\subsection{Mouvement}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{l c c c c c c}
+\toprule
+Modèle & coef. score & coef. mouvement & LR & $p$ & $\rho$(score, FD) TSA & $\rho$ témoins \\
+\midrule
+\input{tables/mouvement.tex}
+\bottomrule
+\end{tabular}
+\caption{Le score du modèle prédit-il le diagnostic au-delà du mouvement ? Régression
+logistique $y \sim \mathrm{logit}(\text{score}) + \text{FD}$ (variables standardisées),
+test du rapport de vraisemblance contre $y \sim \text{FD}$ ; $\rho$ : corrélation de Spearman
+entre score et mouvement à l'intérieur de chaque groupe.}
+\label{tab:mouvement}
+\end{table}
+
+Les TSA bougent davantage pendant l'acquisition (FD moyen 0.090 contre 0.076~mm, $d = 0.33$,
+$p < 0.001$ ; tableau~\ref{tab:phenotype}). Le mouvement modifie la connectivité mesurée :
+un modèle fMRI pourrait donc reconnaître le mouvement plutôt que l'autisme. Trois constats
+écartent ce scénario comme explication principale :
+\begin{enumerate}
+  \item le mouvement seul ne donne qu'une AUC de \aucMotion, et M1 le dépasse nettement
+  ($\Delta$ = \deltaMoneMotion, IC \bootMoneMotion, $p$ Holm \pholmMoneMotion) ;
+  \item dans une régression logistique qui contient le score M1 et le mouvement, le score garde un
+  effet quatre fois plus fort que le mouvement et apporte une information que le mouvement n'a pas
+  (tableau~\ref{tab:mouvement}) ;
+  \item l'AUC de M1 ne bouge pas d'un tiers de mouvement à l'autre (0.73, 0.74, 0.73 ;
+  tableau~\ref{tab:sousgroupes}).
+\end{enumerate}
+Il reste une faible corrélation positive entre le score M1 et le mouvement à l'intérieur de chaque
+groupe ($\rho \approx 0.11$ à $0.17$) : une petite part du score suit le mouvement. Le mouvement
+gagnerait à être traité explicitement dans le pli (covariable ou régression des connectivités),
+voir les recommandations.
+
+\subsection{Effet de site}
+
+\begin{figure}[H]
+\centering
+\figsiexiste{effet_site.png}{0.55\textwidth}{figure effet de site}
+\caption{Peut-on reconnaître le site (18 classes) à partir des images ? Validation croisée
+stratifiée à 5 plis, régression logistique ; hasard = 1/18.}
+\label{fig:site}
+\end{figure}
+
+Le site d'un sujet se reconnaît très bien à partir de ses images : balanced accuracy de 0.81 en
+sMRI et de 0.70 en fMRI, pour un hasard de 0.056. ComBat ramène ces valeurs presque au hasard
+(0.06 et 0.08). L'effet de scanner est donc bien plus fort que l'effet du diagnostic, ce qui
+justifie la validation leave-site-out. Pourtant, ComBat n'améliore pas la prédiction du
+diagnostic sur un site jamais vu (sMRI : $\Delta$ = \deltaSmriCombatSmri, $p$ = \pdelongSmriCombatSmri ;
+M1 : 0.731 avec ComBat contre 0.735 sans, rôle~3). Une explication possible : pour un site jamais
+vu, on ne peut appliquer que l'effet moyen des sites d'entraînement, pas la correction propre
+à ce site.
+
+%===========================================================================
+\section{Interprétation}
+
+\subsection{Phénotype}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{l c c c c c}
+\toprule
+Variable & TSA & Témoins & Effet & $p$ & OR par écart-type (M0) \\
+\midrule
+\input{tables/phenotype.tex}
+\bottomrule
+\end{tabular}
+\caption{Différences de groupe (moyenne $\pm$ écart-type ; effet : $d$ de Cohen, ou $V$ de
+Cramér pour le sexe) et odds ratio de la régression logistique M0 (moyenne sur les plis
+externes où elle est retenue ; entre parenthèses : part des plis où le signe est le même).}
+\label{tab:phenotype}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{phenotype_distributions.png}
+\caption{Âge et QI selon le groupe.}
+\end{figure}
+
+Le QI total est plus bas chez les TSA ($d = -0.35$) et les femmes y sont moins nombreuses
+(12.7~\% contre 18.8~\%) ; l'âge ne diffère pas. Dans M0, un écart-type de QI en plus réduit
+la cote de TSA d'environ 30~\% (OR 0.70), et le signe des trois coefficients est le même dans tous
+les plis. M0 prédit donc surtout à partir du QI, qui est lié au diagnostic sans en être une
+mesure directe. C'est pourquoi la baseline phénotype dépasse le hasard tout en restant faible.
+
+\subsection{IRM structurelle}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.6\textwidth}\centering
+  \includegraphics[width=\linewidth]{importance_smri_combat.png}
+\end{subfigure}\hfill
+\begin{subfigure}{0.38\textwidth}\centering
+  \includegraphics[width=\linewidth]{importance_smri_combat_types.png}
+\end{subfigure}
+\caption{Importance par permutation des variables sMRI : baisse d'AUC sur le site tenu à
+l'écart quand on mélange la variable, moyenne pondérée sur les 18 plis externes.}
+\label{fig:smri}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{l l c c c}
+\toprule
+Variable & Type & $\Delta$AUC ($\times$100) & Sites où $\Delta>0$ & Coef. moyen \\
+\midrule
+\input{tables/importance_smri_combat.tex}
+\bottomrule
+\end{tabular}
+\caption{Les 10 variables sMRI les plus utiles.}
+\end{table}
+
+Aucune variable sMRI ne porte seule la prédiction : mélanger la plus utile (volume du
+3\textsuperscript{e} ventricule) ne fait perdre que 0.7 point d'AUC, et l'importance se répartit
+sur les volumes, les épaisseurs et les surfaces dans des proportions voisines de leur nombre.
+Les variables en tête sont cohérentes entre elles : ventricules (3\textsuperscript{e}, latéral
+gauche, corne temporale), volume entorhinal et parahippocampique gauche, amygdale gauche,
+épaisseur paracentrale et temporale supérieure. Leur signal est faible et diffus, ce qui
+s'accorde avec l'AUC modeste de la sMRI. Comme le SVM RBF n'est pas linéaire, il n'y a pas de
+coefficient : l'importance ne dit pas dans quel sens la mesure diffère chez les TSA.
+
+\subsection{Connectivité fonctionnelle}
+
+Le modèle M1 est une régression logistique sur des connexions standardisées : chaque
+coefficient mesure l'effet d'un écart-type de connectivité sur le log-odds de TSA
+(positif : connexion plus forte chez les TSA). On ne retient pas une connexion sur un seul
+modèle : on regarde les coefficients des 18 modèles externes (constance du signe, présence
+dans le top 1~\%). Les ROI sont nommées avec la table publique \texttt{CC200\_ROI\_labels.csv}
+(Preprocessed Connectomes Project), étiquette AAL majoritaire.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.48\textwidth}\centering
+  \includegraphics[width=\linewidth]{fmri_matrice_coefficients.png}
+  \caption{Coefficients moyens (200 $\times$ 200)}
+\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\centering
+  \includegraphics[width=\linewidth]{fmri_lobes.png}
+  \caption{Par paire de lobes}
+\end{subfigure}
+\caption{Poids du modèle M1 sur la connectivité CC200, moyenne des 18 modèles externes.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{fmri_top_connexions.png}
+\caption{Les 20 connexions de plus fort coefficient moyen (± écart-type sur les 18 plis).}
+\label{fig:topconn}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{c l l c c c}
+\toprule
+ROI & Région A (AAL) & Région B (AAL) & Coef. ($\times10^{3}$) & Signe constant & Top 1 \% \\
+\midrule
+\input{tables/fmri_connexions.tex}
+\bottomrule
+\end{tabular}
+\caption{Les 10 connexions les plus influentes.}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{c l l c c}
+\toprule
+ROI & Région (AAL) & Lobe & Centre (MNI) & $\sum|\text{coef}|$ ($\times10^{3}$) \\
+\midrule
+\input{tables/fmri_rois.tex}
+\bottomrule
+\end{tabular}
+\caption{Les 10 ROI qui portent le plus de poids (somme des |coefficients| de leurs 199 connexions).}
+\end{table}
+
+Le modèle est très régularisé ($C = 0.001$) : il répartit le poids sur des milliers de connexions
+plutôt que sur quelques-unes. Les connexions en tête sont pourtant remarquablement stables :
+les 20 premières ont le même signe dans les 18 modèles externes et sont dans le top 1~\% de chacun
+(19 sur 20). 165 connexions ont un signe constant et sont dans le top 1~\% d'au moins la moitié
+des plis. Parmi les 100 premières, la moitié est plus forte chez les TSA (49~\%) : le modèle
+combine hyper- et hypo-connectivité, sans tendance globale unique.
+
+Les régions qui reviennent le plus sont le thalamus droit, les gyrus temporaux moyen et supérieur
+droits, le cortex orbitofrontal, le précuneus, le gyrus fusiforme et le cervelet. Les paires
+sous-cortical -- sous-cortical et sous-cortical -- temporal ont en moyenne les plus gros poids.
+Exemples : connectivité plus forte chez les TSA entre pôle temporal et hippocampe droits, ou
+entre thalamus et gyrus fusiforme droits ; plus faible entre les deux noyaux caudés et entre
+insula gauche et cortex orbitofrontal. Ces régions (cortex temporal, régions sociales et
+limbiques, boucles thalamo-corticales) sont souvent citées dans la littérature sur l'autisme.
+
+Ce sont des \emph{poids prédictifs} d'un modèle multivarié : ils ne montrent pas qu'une
+connexion prise isolément diffère entre les groupes, et une partie peut compenser
+d'autres variables corrélées.
+
+\subsection{Ce qu'apporte la fusion}
+
+Dans M4, la part de chaque modalité dans la somme des |coefficients| (moyenne des 18 plis)
+est de 95.5~\% pour la fMRI, 4.4~\% pour la sMRI et 0.05~\% pour le phénotype. Par variable,
+le phénotype pèse un peu plus (|coef.| moyen $8 \times 10^{-3}$ contre $2 \times 10^{-3}$),
+mais il ne compte que 3 variables face à 19\,900. Avec une seule pénalité L2 pour toutes les
+variables, la fusion précoce revient presque à M1 : $\Delta$AUC M4 -- M1 = \deltaMfourMone{}
+(IC \bootMfourMone, $p$ = \pdelongMfourMone). La fusion n'apporte donc rien de mesurable sous
+cette forme. Une fusion tardive (combiner les scores hors site de M0, sMRI et M1 dans une petite
+régression, elle aussi validée de façon imbriquée) donnerait à chaque modalité un poids à sa
+mesure.
+
+%===========================================================================
+\section{Limites}
+
+\begin{itemize}
+  \item \textbf{Grilles réduites.} La validation imbriquée explore une grille plus petite que
+  celle des rôles 2 à 4 (temps de calcul). Elle mesure la performance de la \emph{procédure}
+  « choisir dans cette grille puis entraîner », pas d'une configuration unique.
+  \item \textbf{Borne de la grille.} Pour M1 et M4, la valeur la plus régularisée ($C = 0.001$) est
+  choisie dans les 18 plis : une régularisation plus forte pourrait faire un peu mieux.
+  \item \textbf{Permutations à configuration fixe.} Rejouer la boucle imbriquée 1000 fois serait
+  trop coûteux ; la permutation porte sur la configuration la plus souvent choisie.
+  \item \textbf{Attribution des ROI.} On suppose que la colonne $k$ des séries \texttt{rois\_cc200}
+  correspond à la ROI $k+1$ de l'atlas (ordre croissant des étiquettes, convention du PCP).
+  \item \textbf{Coefficients et corrélations.} Avec 19\,900 connexions corrélées et une forte
+  régularisation, un coefficient isolé n'est pas une preuve d'anomalie : seules les tendances
+  stables sur les plis sont interprétées.
+  \item \textbf{Petits sites et femmes.} Peu de femmes (137 sur 856) et quatre sites sans femme :
+  les résultats par sexe restent imprécis.
+  \item \textbf{Imputation sMRI.} Le fichier sMRI fourni par le rôle 2 ne contient aucune valeur
+  manquante ; son origine (imputation éventuelle avant le projet) n'a pas pu être vérifiée.
+\end{itemize}
+
+%===========================================================================
+\section{Conclusion et recommandations}
+
+\paragraph{Chiffres à citer.} Ceux de la validation imbriquée (tableau~\ref{tab:modeles}) :
+M1 fMRI \aucMone{} \ciMone{} ; M4 \aucMfour{} \ciMfour{} ; sMRI \aucSmriCombat{} ; M2 \aucMtwo{} ;
+phénotype \aucMzero. Le 0.649 de la sMRI (ComBat transductif) ne doit plus être cité.
+
+\paragraph{Ce qu'on peut conclure.}
+\begin{enumerate}
+  \item La connectivité fonctionnelle de repos permet de distinguer TSA et témoins sur des sites
+  jamais vus, avec une AUC d'environ 0.74 : un signal réel et reproductible d'un site à l'autre,
+  mais loin d'un outil diagnostique.
+  \item Dans ce cadre, la sMRI et le phénotype n'ajoutent rien de mesurable à la fMRI.
+  \item Le modèle retenu pour le projet peut être M1 : il est aussi bon que M4 et plus simple.
+\end{enumerate}
+
+\paragraph{Recommandations à l'équipe.}
+\begin{enumerate}
+  \item \textbf{Rôle 2} : remplacer le NeuroCombat transductif par le ComBat de
+  \texttt{evaluate.py} (ajusté sur le train, effet moyen pour le site de test).
+  \item \textbf{Rôles 3 et 4} : prolonger la grille de $C$ sous 0.001, puisque la borne est choisie
+  partout, et le faire dans la validation imbriquée.
+  \item \textbf{Mouvement} : ajouter le FD comme covariable, ou régresser les connectivités sur le
+  FD dans le pli, et vérifier que l'AUC de M1 tient.
+  \item \textbf{Fusion} : essayer une fusion tardive (empilement des scores hors site), validée de
+  façon imbriquée.
+  \item \textbf{Permutations} : lancer les 5 blocs de M1, M4, sMRI + ComBat et M2 sur Colab, puis
+  relancer \texttt{merge\_permutations.py} et \texttt{compare\_models.py} pour remplir le
+  tableau~\ref{tab:perm}.
+\end{enumerate}
+
+\appendix
+\section{Reproduire les résultats}
+\begin{verbatim}
+python src/evaluation/feature_sets.py
+python src/evaluation/test_nested.py
+python src/evaluation/test_permutations.py
+python src/evaluation/run_nested.py --model all --n-jobs 4
+python src/evaluation/compare_models.py
+python src/interpretation/fmri_connectivity.py
+python src/interpretation/smri_importance.py --model smri_combat
+python src/interpretation/phenotype_effects.py
+python src/interpretation/site_effect.py
+# permutations (Colab ou local), par modèle :
+python src/evaluation/permutation_blocks.py --model m1 --block 0 --out-dir <Drive>
+...                                          --block 4
+python src/evaluation/merge_permutations.py --model m1 --dir <Drive>
+python src/evaluation/compare_models.py     # met à jour tables/chiffres.tex
+\end{verbatim}
+Prédictions : \texttt{data/processed/role5/} ; résultats chiffrés : \texttt{results/role5/} ;
+figures et tableaux du rapport : \texttt{rapport/figures/}, \texttt{rapport/tables/}.
+
+\end{document}
