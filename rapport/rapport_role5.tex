@@ -1,4 +1,4 @@
-% Rapport du rôle 5 — Validation et interprétation (ABIDE I)
+% Rapport du rôle 5 -- Validation et interprétation (ABIDE I)
 % Compiler avec pdfLaTeX sur Overleaf. Les tableaux de tables/ et les chiffres de
 % tables/chiffres.tex sont générés par src/evaluation/compare_models.py et
 % src/interpretation/*.py : relancer ces scripts puis recompiler.
@@ -26,11 +26,14 @@
 \newcommand{\todo}[1]{\textcolor{red}{\textbf{[À compléter : #1]}}}
 \newcommand{\figsiexiste}[3]{%
   \IfFileExists{figures/#1}{\includegraphics[width=#2]{#1}}{\fbox{\parbox{#2}{\centering\todo{#3}}}}}
+% Réduit un tableau à la largeur de la page s'il la dépasse.
+\newcommand{\ajuste}[1]{\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{#1}}
+\setlength{\emergencystretch}{2em}
 \input{tables/chiffres.tex}
 
 \title{Détection de l'autisme par IRM (ABIDE I)\\[4pt]
 \large Rôle 5 : validation finale et interprétation des modèles}
-\author{Rôle 5 — Validation et interprétation}
+\author{Rôle 5 -- Validation et interprétation}
 \date{\today}
 
 \begin{document}
@@ -82,6 +85,7 @@ Quatre jeux de caractéristiques sont utilisés, tous au format commun
 (une ligne par sujet, première colonne \texttt{subject\_id}) :
 
 \begin{center}
+\ajuste{%
 \begin{tabular}{lrl}
 \toprule
 Jeu & Variables & Origine \\
@@ -92,7 +96,7 @@ fMRI (M1) & 19\,900 & connectivité CC200, corrélation de Pearson + Fisher-$z$ 
 M2 & 799 & phénotype + sMRI (rôle 4) \\
 M4 & 20\,699 & phénotype + sMRI + fMRI (rôle 4) \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{center}
 
 Quatre variables sMRI (hypo-intensités de la substance blanche, \texttt{aseg}) valent 0 chez
@@ -197,13 +201,21 @@ intervalles se chevauchent presque entièrement.
 \begin{table}[H]
 \centering\small
 \setlength{\tabcolsep}{4pt}
+\ajuste{%
 \begin{tabular}{l r c c c c c c c}
 \toprule
 Modèle & Var. & AUC rapportée & \textbf{AUC imbriquée} & IC 95 \% & AUC méd. sites & Sens. & Spéc. & Brier \\
 \midrule
-\input{tables/modeles.tex}
+% lignes copiées de tables/modeles.tex
+M0 phénotype & 3 & 0.616 & \textbf{0.584} & [0.546, 0.623] & 0.521 & 0.361 & 0.795 & 0.241 \\
+sMRI & 796 & 0.606 & \textbf{0.614} & [0.576, 0.649] & 0.663 & 0.590 & 0.583 & 0.240 \\
+sMRI + ComBat & 796 & 0.649 & \textbf{0.616} & [0.576, 0.655] & 0.653 & 0.567 & 0.609 & 0.244 \\
+M1 fMRI & 19900 & 0.735 & \textbf{0.740} & [0.706, 0.774] & 0.741 & 0.603 & 0.708 & 0.211 \\
+M2 phénotype + sMRI & 799 & 0.633 & \textbf{0.616} & [0.580, 0.654] & 0.646 & 0.463 & 0.721 & 0.239 \\
+M4 phénotype + sMRI + fMRI & 20699 & 0.738 & \textbf{0.742} & [0.710, 0.777] & 0.741 & 0.611 & 0.704 & 0.210 \\
+Mouvement seul (contrôle) & 1 & -- & \textbf{0.584} & [0.545, 0.624] & 0.555 & 0.621 & 0.523 & 0.243 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Validation leave-site-out imbriquée, 856 sujets. Sensibilité et spécificité au seuil
 de Youden choisi dans la boucle interne (donc sans regarder le site de test).
 « Mouvement seul » est un contrôle, pas un modèle candidat.}
@@ -269,13 +281,23 @@ pour les 9 comparaisons.
 
 \begin{table}[H]
 \centering\small
+\ajuste{%
 \begin{tabular}{l c c c c c}
 \toprule
 Comparaison & $\Delta$AUC & IC 95 \% bootstrap & $z$ & $p$ DeLong & $p$ Holm \\
 \midrule
-\input{tables/comparaisons.tex}
+% lignes copiées de tables/comparaisons.tex
+M1 fMRI vs M0 phénotype & 0.156 & [0.107, 0.208] & 6.18 & $<$0.001 & $<$0.001 \\
+sMRI vs M0 phénotype & 0.030 & [-0.022, 0.086] & 1.07 & 0.286 & 1.000 \\
+sMRI + ComBat vs sMRI & 0.002 & [-0.016, 0.021] & 0.23 & 0.822 & 1.000 \\
+M2 phénotype + sMRI vs M0 phénotype & 0.032 & [-0.018, 0.083] & 1.27 & 0.204 & 1.000 \\
+M2 phénotype + sMRI vs sMRI & 0.002 & [-0.020, 0.025] & 0.19 & 0.853 & 1.000 \\
+M1 fMRI vs M2 phénotype + sMRI & 0.124 & [0.076, 0.168] & 5.32 & $<$0.001 & $<$0.001 \\
+M4 phénotype + sMRI + fMRI vs M1 fMRI & 0.002 & [-0.003, 0.007] & 0.81 & 0.419 & 1.000 \\
+M4 phénotype + sMRI + fMRI vs M2 phénotype + sMRI & 0.126 & [0.080, 0.169] & 5.55 & $<$0.001 & $<$0.001 \\
+M1 fMRI vs Mouvement seul (contrôle) & 0.157 & [0.108, 0.203] & 6.45 & $<$0.001 & $<$0.001 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Différences d'AUC appariées (validation imbriquée).}
 \label{tab:comparaisons}
 \end{table}
@@ -319,13 +341,25 @@ les autres sites se transfère mal.
 
 \begin{table}[H]
 \centering\small
+\ajuste{%
 \begin{tabular}{l r c c c}
 \toprule
 Sous-groupe & $n$ & M0 phénotype & M1 fMRI & M4 fusion \\
 \midrule
-\input{tables/sous_groupes.tex}
+% lignes copiées de tables/sous_groupes.tex
+Hommes & 719 & 0.579 [0.54, 0.63] & 0.738 [0.70, 0.78] & 0.740 [0.71, 0.78] \\
+Femmes & 137 & 0.559 [0.45, 0.66] & 0.730 [0.63, 0.81] & 0.730 [0.64, 0.81] \\
+Hommes (sites avec femmes) & 559 & 0.569 [0.52, 0.62] & 0.744 [0.70, 0.78] & 0.745 [0.70, 0.79] \\
+Enfants (< 12 ans) & 212 & 0.604 [0.53, 0.68] & 0.728 [0.66, 0.79] & 0.727 [0.66, 0.79] \\
+Adolescents (12-18 ans) & 367 & 0.568 [0.51, 0.63] & 0.767 [0.72, 0.81] & 0.767 [0.71, 0.81] \\
+Adultes (>= 18 ans) & 277 & 0.588 [0.52, 0.66] & 0.720 [0.66, 0.78] & 0.728 [0.66, 0.78] \\
+QI disponible & 794 & 0.591 [0.55, 0.63] & 0.743 [0.71, 0.78] & 0.745 [0.71, 0.78] \\
+QI manquant & 62 & 0.445 [0.29, 0.60] & 0.718 [0.59, 0.85] & 0.712 [0.59, 0.84] \\
+Mouvement faible (1er tiers) & 286 & 0.585 [0.52, 0.66] & 0.733 [0.67, 0.79] & 0.736 [0.67, 0.79] \\
+Mouvement moyen (2e tiers) & 285 & 0.567 [0.50, 0.64] & 0.738 [0.68, 0.79] & 0.746 [0.69, 0.80] \\
+Mouvement fort (3e tiers) & 285 & 0.583 [0.51, 0.65] & 0.728 [0.67, 0.78] & 0.725 [0.67, 0.78] \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{AUC par sous-groupe (IC bootstrap 95~\%), sur les prédictions imbriquées. Quatre sites
 n'ont aucune femme (LEUVEN\_1, SBL, TRINITY, USM) ; la ligne « Hommes (sites avec femmes) »
 compare les hommes sur les mêmes sites que les femmes.}
@@ -348,13 +382,20 @@ modèle n'a alors presque plus d'information. M1, qui n'utilise pas le QI, n'est
 
 \begin{table}[H]
 \centering\small
+\ajuste{%
 \begin{tabular}{l c c c c c c}
 \toprule
 Modèle & coef. score & coef. mouvement & LR & $p$ & $\rho$(score, FD) TSA & $\rho$ témoins \\
 \midrule
-\input{tables/mouvement.tex}
+% lignes copiées de tables/mouvement.tex
+M0 phénotype & 0.32 & 0.30 & 19.8 & $<$0.001 & 0.10 & 0.10 \\
+sMRI & 0.34 & 0.31 & 23.3 & $<$0.001 & 0.01 & 0.08 \\
+sMRI + ComBat & 0.38 & 0.31 & 28.1 & $<$0.001 & 0.01 & 0.05 \\
+M1 fMRI & 0.95 & 0.22 & 142.4 & $<$0.001 & 0.11 & 0.17 \\
+M2 phénotype + sMRI & 0.35 & 0.29 & 24.0 & $<$0.001 & 0.04 & 0.13 \\
+M4 phénotype + sMRI + fMRI & 0.96 & 0.21 & 144.1 & $<$0.001 & 0.11 & 0.17 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Le score du modèle prédit-il le diagnostic au-delà du mouvement ? Régression
 logistique $y \sim \mathrm{logit}(\text{score}) + \text{FD}$ (variables standardisées),
 test du rapport de vraisemblance contre $y \sim \text{FD}$ ; $\rho$ : corrélation de Spearman
@@ -406,13 +447,18 @@ vu, on ne peut appliquer que l'effet moyen des sites d'entraînement, pas la cor
 
 \begin{table}[H]
 \centering\small
+\ajuste{%
 \begin{tabular}{l c c c c c}
 \toprule
 Variable & TSA & Témoins & Effet & $p$ & OR par écart-type (M0) \\
 \midrule
-\input{tables/phenotype.tex}
+% lignes copiées de tables/phenotype.tex
+Âge & 17.8 ± 8.9 & 16.9 ± 7.4 & 0.11 & 0.120 & 1.14 (100\%) \\
+QI total & 106.0 ± 16.8 & 111.2 ± 12.5 & -0.35 & $<$0.001 & 0.70 (100\%) \\
+Mouvement moyen (mm) & 0.090 ± 0.045 & 0.076 ± 0.040 & 0.33 & $<$0.001 & -- \\
+Sexe & 12.7\% femmes & 18.8\% femmes & 0.08 & 0.020 & 0.85 (100\%) \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Différences de groupe (moyenne $\pm$ écart-type ; effet : $d$ de Cohen, ou $V$ de
 Cramér pour le sexe) et odds ratio de la régression logistique M0 (moyenne sur les plis
 externes où elle est retenue ; entre parenthèses : part des plis où le signe est le même).}
@@ -448,13 +494,24 @@ l'écart quand on mélange la variable, moyenne pondérée sur les 18 plis exter
 
 \begin{table}[H]
 \centering\small
+\ajuste{%
 \begin{tabular}{l l c c c}
 \toprule
 Variable & Type & $\Delta$AUC ($\times$100) & Sites où $\Delta>0$ & Coef. moyen \\
 \midrule
-\input{tables/importance_smri_combat.tex}
+% lignes copiées de tables/importance_smri_combat.tex
+\texttt{3rd-Ventricle} & sous-cortical / global & 0.74 & 67\% & -- \\
+\texttt{lh\_entorhinal\_volume} & volume & 0.38 & 78\% & -- \\
+\texttt{rh\_G\_and\_S\_paracentral\_thickness} & épaisseur & 0.38 & 72\% & -- \\
+\texttt{Left-Lateral-Ventricle} & sous-cortical / global & 0.31 & 61\% & -- \\
+\texttt{rh\_S\_central\_thickness} & épaisseur & 0.30 & 78\% & -- \\
+\texttt{Left-Inf-Lat-Vent} & sous-cortical / global & 0.27 & 67\% & -- \\
+\texttt{lh\_G\_pariet\_inf-Supramar\_volume} & volume & 0.27 & 61\% & -- \\
+\texttt{lh\_G\_oc-temp\_med-Parahip\_volume} & volume & 0.26 & 72\% & -- \\
+\texttt{Left\_Amygdala} & sous-cortical / global & 0.25 & 78\% & -- \\
+\texttt{rh\_G\_Ins\_lg\_and\_S\_cent\_ins\_area} & surface & 0.24 & 56\% & -- \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Les 10 variables sMRI les plus utiles.}
 \end{table}
 
@@ -498,25 +555,47 @@ dans le top 1~\%). Les ROI sont nommées avec la table publique \texttt{CC200\_R
 
 \begin{table}[H]
 \centering\small
+\ajuste{%
 \begin{tabular}{c l l c c c}
 \toprule
 ROI & Région A (AAL) & Région B (AAL) & Coef. ($\times10^{3}$) & Signe constant & Top 1 \% \\
 \midrule
-\input{tables/fmri_connexions.tex}
+% lignes copiées de tables/fmri_connexions.tex
+32 -- 155 & Temporal\_Pole\_Mid\_R & Hippocampus\_R & +14.15 & 100\% & 100\% \\
+38 -- 113 & Frontal\_Mid\_R & Frontal\_Mid\_Orb\_R & +11.99 & 100\% & 100\% \\
+112 -- 124 & Insula\_L & Frontal\_Mid\_Orb\_R & -11.58 & 100\% & 100\% \\
+47 -- 94 & Caudate\_L & Caudate\_R & -11.47 & 100\% & 100\% \\
+39 -- 155 & Temporal\_Mid\_R & Hippocampus\_R & +11.40 & 100\% & 100\% \\
+49 -- 107 & Temporal\_Mid\_R & Temporal\_Sup\_R & +11.31 & 100\% & 100\% \\
+160 -- 170 & Olfactory\_L & Occipital\_Mid\_R & +11.13 & 100\% & 100\% \\
+19 -- 140 & Calcarine\_L & Temporal\_Mid\_R & -10.72 & 100\% & 100\% \\
+42 -- 129 & Frontal\_Mid\_Orb\_L & Temporal\_Sup\_L & -10.72 & 100\% & 100\% \\
+76 -- 190 & Cingulum\_Mid\_L & Cerebelum\_3\_R & -10.71 & 100\% & 100\% \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Les 10 connexions les plus influentes.}
 \end{table}
 
 \begin{table}[H]
 \centering\small
+\ajuste{%
 \begin{tabular}{c l l c c}
 \toprule
 ROI & Région (AAL) & Lobe & Centre (MNI) & $\sum|\text{coef}|$ ($\times10^{3}$) \\
 \midrule
-\input{tables/fmri_rois.tex}
+% lignes copiées de tables/fmri_rois.tex
+68 & Thalamus\_R & sous-cortical & (2, -21, -8) & 615.5 \\
+39 & Temporal\_Mid\_R & temporal & (63, -43, -8) & 600.2 \\
+124 & Frontal\_Mid\_Orb\_R & frontal & (28, 44, -14) & 594.7 \\
+107 & Temporal\_Sup\_R & temporal & (55, -29, 0) & 588.2 \\
+187 & Frontal\_Sup\_R & frontal & (14, 22, 60) & 584.9 \\
+140 & Temporal\_Mid\_R & temporal & (55, -4, -25) & 580.0 \\
+52 & Cerebelum\_9\_L & cervelet & (-7, -45, -40) & 571.0 \\
+147 & Precuneus\_L & pariétal & (-8, -75, 41) & 570.5 \\
+27 & Fusiform\_L & temporal & (-30, -5, -33) & 570.1 \\
+51 & Frontal\_Med\_Orb\_L & frontal & (-0, 39, -12) & 563.7 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \caption{Les 10 ROI qui portent le plus de poids (somme des |coefficients| de leurs 199 connexions).}
 \end{table}
 
