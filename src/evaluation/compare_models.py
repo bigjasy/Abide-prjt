@@ -412,8 +412,49 @@ MACRO = {"m0": "Mzero", "smri": "Smri", "smri_combat": "SmriCombat", "m1": "Mone
 
 def write_macros(models_tab, comp) -> None:
     """Chiffres cités dans le texte du rapport : ``\\aucMone``, ``\\pholmMfourMone``…
+    """
+    lines = ["% Fichier généré par src/evaluation/compare_models.py : ne pas modifier."]
+    for r in models_tab.itertuples():
+        k = MACRO[r.model]
+        lines += [
+            f"\\newcommand{{\\auc{k}}}{{{_f(r.auc)}}}",
+            f"\\newcommand{{\\ci{k}}}{{[{_f(r.ci_low)}\\,; {_f(r.ci_high)}]}}",
+            f"\\newcommand{{\\medsite{k}}}{{{_f(r.median_site_auc)}}}",
+            f"\\newcommand{{\\sens{k}}}{{{_f(r.sensitivity_inner)}}}",
+            f"\\newcommand{{\\spec{k}}}{{{_f(r.specificity_inner)}}}",
+            f"\\newcommand{{\\bacc{k}}}{{{_f(r.balanced_accuracy_inner)}}}",
+            f"\\newcommand{{\\brier{k}}}{{{_f(r.brier)}}}",
+            f"\\newcommand{{\\chosen{k}}}{{{_tex_text(r.most_chosen)}}}",
+            f"\\newcommand{{\\nchosen{k}}}{{{r.chosen_counts[r.most_chosen]}}}",
+            f"\\newcommand{{\\reported{k}}}{{{_f(REPORTED_AUC[r.model]) if r.model in REPORTED_AUC else '--'}}}",
+        ]
+    for r in comp.itertuples():
+        lines.append(
+            f"{MODELS[r.a]['label']} vs {MODELS[r.b]['label']} & {_f(r.delta, 3)} "
+            f"& [{_f(r.boot_low)}, {_f(r.boot_high)}] & {_f(r.z, 2)} & {_p(r.p_delong)} "
+            f"& {_p(r.p_holm)} \\\\"
+        )
+    (TABLES / "comparaisons.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    Une permutation pas encore calculée (Colab) devient ``\\todo{...}``.
+    lines = []
+    for name in dict.fromkeys(groups.group):
+        sub = groups[groups.group == name].set_index("model")
+        n = int(sub.n.iloc[0])
+        cells = [
+            f"{_f(sub.loc[m, 'auc'])} [{_f(sub.loc[m, 'ci_low'], 2)}, {_f(sub.loc[m, 'ci_high'], 2)}]"
+            if m in sub.index else "--"
+            for m in ("m0", "m1", "m4")
+        ]
+        lines.append(f"{name} & {n} & " + " & ".join(cells) + " \\\\")
+    (TABLES / "sous_groupes.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+MACRO = {"m0": "Mzero", "smri": "Smri", "smri_combat": "SmriCombat", "m1": "Mone",
+         "m2": "Mtwo", "m4": "Mfour", "motion": "Motion"}
+
+
+def write_macros(models_tab, comp) -> None:
+    """Chiffres cités dans le texte du rapport : ``\\aucMone``, ``\\pholmMfourMone``…
     """
     lines = ["% Fichier généré par src/evaluation/compare_models.py : ne pas modifier."]
     for r in models_tab.itertuples():

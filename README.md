@@ -93,7 +93,6 @@ tableaux générés dans `rapport/tables/`) : à compiler sur Overleaf.
 ```
 python src/evaluation/feature_sets.py              # features_smri / m2 / m4 / motion (hors Git)
 python src/evaluation/test_nested.py               # tests de la validation imbriquée
-python src/evaluation/test_permutations.py         # tests de la fusion des permutations
 python src/evaluation/run_nested.py --model all --n-jobs 4
 python src/evaluation/compare_models.py            # DeLong, bootstrap apparié, sous-groupes
 python src/interpretation/fmri_connectivity.py     # connexions CC200 (M1)
@@ -105,11 +104,4 @@ python src/interpretation/site_effect.py
 - **Validation imbriquée** (`nested.py`) : le choix du modèle et du seuil se fait dans une
   boucle leave-site-out interne aux 17 sites d'entraînement ; le 18e site ne sert qu'au test.
   Les chiffres à citer sont dans `results/role5/nested_<modèle>_summary.json`.
-- **Permutations par blocs** : 5 blocs de 200, une graine par bloc, chaque bloc enregistré dès
-  qu'il est fini (Drive sur Colab : `notebooks/role5_permutations_colab.ipynb`).
-  ```
-  python src/evaluation/permutation_blocks.py --model m1 --block 0 --out-dir <dossier Drive>
-  python src/evaluation/merge_permutations.py --model m1 --dir <dossier Drive>
-  ```
-  p = (nombre de permutations ≥ AUC observée + 1) / 1001.
 - Prédictions imbriquées : `data/processed/role5/` ; résultats : `results/role5/`.

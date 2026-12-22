@@ -47,8 +47,7 @@ complète. La fMRI est la seule modalité qui dépasse nettement le phénotype (
 fonctionne sur les 18 sites, chez les femmes comme chez les hommes et à tous les âges. Il ne se
 réduit pas au mouvement, qui prédit pourtant le diagnostic à lui seul (AUC \aucMotion).
 Ses poids les plus stables portent sur des connexions temporales, orbitofrontales, thalamiques
-et hippocampiques. Le test de permutation confirme M0 (\permMzero) ; ceux des autres modèles
-sont prêts à être lancés sur Colab par blocs.
+et hippocampiques.
 \end{abstract}
 
 \tableofcontents
@@ -189,8 +188,7 @@ Rôle & Modèle & AUC rapportée & Constat du rôle 5 \\
 \label{tab:audit}
 \end{table}
 
-Aucun test de permutation n'avait été fait pour M1, M2 et M4, ni de comparaison statistique
-entre modèles : la différence M4 -- M1 (0.738 contre 0.735) est donnée sans test, alors que les
+Aucune comparaison statistique n'avait été faite entre modèles : la différence M4 -- M1 (0.738 contre 0.735) est donnée sans test, alors que les
 intervalles se chevauchent presque entièrement.
 
 %===========================================================================
@@ -260,50 +258,6 @@ Pour M1, les 18 sites tenus à l'écart ont tous une AUC supérieure à 0.5 (de 
 même si la variabilité entre sites reste grande. M4 suit exactement le même profil. À l'inverse,
 M0 n'est au-dessus de 0.5 que sur 10 sites sur 18 (de 0.34 à 0.77), et la sMRI avec ComBat sur
 16 sites (de 0.33 à 0.85).
-
-%===========================================================================
-\section{Tests à étiquettes permutées}
-
-Pour chaque modèle, on mélange le diagnostic (les sites restent fixes) et on rejoue toute la
-validation leave-site-out avec \texttt{evaluate.leave\_site\_out}. On fixe la configuration la plus
-souvent choisie par la validation imbriquée. Les 1000 permutations sont découpées en
-5 blocs de 200, chacun avec sa propre graine et enregistré dès qu'il est fini
-(\texttt{permutation\_blocks.py}, notebook Colab) ; \texttt{merge\_permutations.py} fusionne
-les blocs et calcule
-\[
-p = \frac{\#\{\text{AUC permutée} \geq \text{AUC observée}\} + 1}{1000 + 1},
-\]
-dont la plus petite valeur possible est $1/1001 \approx 0.001$.
-
-\begin{table}[H]
-\centering\small
-\begin{tabular}{l l c c c c}
-\toprule
-Modèle & Configuration fixe & AUC observée & Permutations & AUC moyenne sous $H_0$ & $p$ \\
-\midrule
-M0 phénotype & \chosenMzero & \permobsMzero & \permnMzero & \permnullMzero & \permMzero \\
-sMRI + ComBat & \chosenSmriCombat & \permobsSmriCombat & \permnSmriCombat & \permnullSmriCombat & \permSmriCombat \\
-M1 fMRI & \chosenMone & \permobsMone & \permnMone & \permnullMone & \permMone \\
-M2 phénotype + sMRI & \chosenMtwo & \permobsMtwo & \permnMtwo & \permnullMtwo & \permMtwo \\
-M4 fusion & \chosenMfour & \permobsMfour & \permnMfour & \permnullMfour & \permMfour \\
-\bottomrule
-\end{tabular}
-\caption{Tests à étiquettes permutées (1000 permutations, 5 blocs de 200).}
-\label{tab:perm}
-\end{table}
-
-\begin{figure}[H]
-\centering
-\figsiexiste{permutation_m1.png}{0.48\textwidth}{figure M1 après fusion des blocs}\hfill
-\figsiexiste{permutation_m4.png}{0.48\textwidth}{figure M4 après fusion des blocs}
-\caption{Distributions nulles (AUC sous étiquettes permutées) et AUC observée.}
-\end{figure}
-
-Pour M0, les 1000 permutations ont été faites en local : aucune n'atteint l'AUC observée
-(\permobsMzero ; moyenne sous $H_0$ : \permnullMzero), donc \permMzero, ce qui confirme le
-résultat du rôle~1. Pour les autres modèles, les blocs sont à lancer sur Colab
-(\texttt{notebooks/role5\_permutations\_colab.ipynb}). Le tableau se met à jour en relançant
-\texttt{merge\_permutations.py} puis \texttt{compare\_models.py}.
 
 %===========================================================================
 \section{Comparaisons entre modèles}
@@ -606,8 +560,11 @@ mesure.
   « choisir dans cette grille puis entraîner », pas d'une configuration unique.
   \item \textbf{Borne de la grille.} Pour M1 et M4, la valeur la plus régularisée ($C = 0.001$) est
   choisie dans les 18 plis : une régularisation plus forte pourrait faire un peu mieux.
-  \item \textbf{Permutations à configuration fixe.} Rejouer la boucle imbriquée 1000 fois serait
-  trop coûteux ; la permutation porte sur la configuration la plus souvent choisie.
+  \item \textbf{Pas de test de permutation.} Une seule permutation coûte environ 80 s pour M1
+  et plus de 5 min pour M2 ; 1000 permutations par modèle n'étaient pas réalisables dans le
+  temps du projet. La différence avec le hasard repose donc sur les intervalles bootstrap, qui
+  excluent tous 0.5, et sur le test de permutation du rôle~1 pour la baseline phénotype
+  ($p \leq 0.001$).
   \item \textbf{Attribution des ROI.} On suppose que la colonne $k$ des séries \texttt{rois\_cc200}
   correspond à la ROI $k+1$ de l'atlas (ordre croissant des étiquettes, convention du PCP).
   \item \textbf{Coefficients et corrélations.} Avec 19\,900 connexions corrélées et une forte
@@ -645,9 +602,6 @@ phénotype \aucMzero. Le 0.649 de la sMRI (ComBat transductif) ne doit plus êtr
   FD dans le pli, et vérifier que l'AUC de M1 tient.
   \item \textbf{Fusion} : essayer une fusion tardive (empilement des scores hors site), validée de
   façon imbriquée.
-  \item \textbf{Permutations} : lancer les 5 blocs de M1, M4, sMRI + ComBat et M2 sur Colab, puis
-  relancer \texttt{merge\_permutations.py} et \texttt{compare\_models.py} pour remplir le
-  tableau~\ref{tab:perm}.
 \end{enumerate}
 
 \appendix
@@ -655,18 +609,12 @@ phénotype \aucMzero. Le 0.649 de la sMRI (ComBat transductif) ne doit plus êtr
 \begin{verbatim}
 python src/evaluation/feature_sets.py
 python src/evaluation/test_nested.py
-python src/evaluation/test_permutations.py
 python src/evaluation/run_nested.py --model all --n-jobs 4
 python src/evaluation/compare_models.py
 python src/interpretation/fmri_connectivity.py
 python src/interpretation/smri_importance.py --model smri_combat
 python src/interpretation/phenotype_effects.py
 python src/interpretation/site_effect.py
-# permutations (Colab ou local), par modèle :
-python src/evaluation/permutation_blocks.py --model m1 --block 0 --out-dir <Drive>
-...                                          --block 4
-python src/evaluation/merge_permutations.py --model m1 --dir <Drive>
-python src/evaluation/compare_models.py     # met à jour tables/chiffres.tex
 \end{verbatim}
 Prédictions : \texttt{data/processed/role5/} ; résultats chiffrés : \texttt{results/role5/} ;
 figures et tableaux du rapport : \texttt{rapport/figures/}, \texttt{rapport/tables/}.
