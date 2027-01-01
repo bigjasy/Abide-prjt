@@ -1,0 +1,20 @@
+{
+  "best_candidate": "ExtraTrees_03",
+  "algorithm": "ExtraTrees",
+  "parameters": {
+    "n_estimators": 600,
+    "min_samples_leaf": 5,
+    "max_features": 0.3
+  },
+  "selection_rule": "AUC ROC poolée, puis balanced accuracy et F1 TSA",
+  "validation": "18 plis leave-one-site-out",
+  "n_subjects": 856,
+  "n_sites": 18,
+  "n_features": 803,
+  "oof_auc_exploratory": 0.6333679565176771,
+  "oof_balanced_accuracy": 0.6030864095757835,
+  "oof_sensitivity_TSA": 0.4351145038167939,
+  "oof_specificity_control": 0.7710583153347732,
+  "model_file": "M2_best_tuned_model.joblib",
+  "warning": "Le meilleur réglage est choisi parmi les scores LOSO affichés. Son score est exploratoire ; une validation imbriquée est nécessaire pour une estimation finale non biaisée."
+}

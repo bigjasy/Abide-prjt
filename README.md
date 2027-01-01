@@ -84,3 +84,24 @@ Ne travaillez jamais directement sur `master`.
 - Mouvement moyen maximal : 0.2 mm.
 - QI manquant : remplacé par la médiane des sites d'entraînement.
 - ComBat sur un site jamais vu : on applique l'effet moyen des sites d'entraînement.
+
+## Rôle 5 : validation finale et interprétation
+Code dans `src/evaluation/` (validation) et `src/interpretation/` (interprétation).
+Rapport LaTeX dans `rapport/` (`rapport_role5.tex`, figures dans `rapport/figures/`,
+tableaux générés dans `rapport/tables/`) : à compiler sur Overleaf.
+
+```
+python src/evaluation/feature_sets.py              # features_smri / m2 / m4 / motion (hors Git)
+python src/evaluation/test_nested.py               # tests de la validation imbriquée
+python src/evaluation/run_nested.py --model all --n-jobs 4
+python src/evaluation/compare_models.py            # DeLong, bootstrap apparié, sous-groupes
+python src/interpretation/fmri_connectivity.py     # connexions CC200 (M1)
+python src/interpretation/smri_importance.py       # importance par permutation (sMRI)
+python src/interpretation/phenotype_effects.py
+python src/interpretation/site_effect.py
+```
+
+- **Validation imbriquée** (`nested.py`) : le choix du modèle et du seuil se fait dans une
+  boucle leave-site-out interne aux 17 sites d'entraînement ; le 18e site ne sert qu'au test.
+  Les chiffres à citer sont dans `results/role5/nested_<modèle>_summary.json`.
+- Prédictions imbriquées : `data/processed/role5/` ; résultats : `results/role5/`.

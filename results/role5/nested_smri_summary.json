@@ -1,0 +1,25 @@
+{
+  "model": "smri",
+  "label": "sMRI",
+  "n_subjects": 856,
+  "n_features": 796,
+  "combat": false,
+  "candidates": [
+    "LogReg C=0.0005",
+    "LogReg C=0.001",
+    "LogReg C=0.01",
+    "SVM RBF C=1"
+  ],
+  "pooled_auc": 0.6139047807473113,
+  "ci_low": 0.576220486093983,
+  "ci_high": 0.6492576035650994,
+  "median_site_auc": 0.6625283855431141,
+  "sensitivity_inner_threshold": 0.5903307888040712,
+  "specificity_inner_threshold": 0.5831533477321814,
+  "balanced_accuracy_inner_threshold": 0.5867420682681264,
+  "chosen_counts": {
+    "SVM RBF C=1": 18
+  },
+  "audit": "OK",
+  "seconds": 4382.9
+}

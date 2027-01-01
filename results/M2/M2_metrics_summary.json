@@ -1,0 +1,27 @@
+{
+  "model": "SVM RBF",
+  "fusion": "Early Fusion: phenotype M0 + sMRI",
+  "evaluation": "Leave-One-Site-Out (shared evaluator)",
+  "n_subjects": 856,
+  "n_sites": 18,
+  "n_features": 803,
+  "positive_class": "TSA (label=1)",
+  "threshold": 0.5,
+  "accuracy": 0.6074766355140186,
+  "balanced_accuracy": 0.5990635252996555,
+  "precision_TSA": 0.5855855855855856,
+  "recall_sensitivity_TSA": 0.4961832061068702,
+  "specificity_control": 0.7019438444924406,
+  "f1_TSA": 0.5371900826446281,
+  "roc_auc": 0.628658104298221,
+  "pr_auc": 0.5764109090013814,
+  "mcc": 0.20251518078193972,
+  "tn": 325,
+  "fp": 138,
+  "fn": 198,
+  "tp": 195,
+  "roc_auc_ci_95": [
+    0.5908213511418772,
+    0.6667936154299465
+  ]
+}

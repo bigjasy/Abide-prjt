@@ -1,0 +1,27 @@
+{
+  "model": "m2",
+  "label": "M2 phénotype + sMRI",
+  "n_subjects": 856,
+  "n_features": 799,
+  "combat": false,
+  "candidates": [
+    "LogReg C=0.0005",
+    "LogReg C=0.001",
+    "LogReg C=0.01",
+    "SVM RBF C=1",
+    "ExtraTrees(600, leaf=5, max_features=0.3)"
+  ],
+  "pooled_auc": 0.6160123983974412,
+  "ci_low": 0.5795460460460461,
+  "ci_high": 0.6536755657561155,
+  "median_site_auc": 0.6459986772486772,
+  "sensitivity_inner_threshold": 0.4631043256997455,
+  "specificity_inner_threshold": 0.7213822894168467,
+  "balanced_accuracy_inner_threshold": 0.5922433075582961,
+  "chosen_counts": {
+    "ExtraTrees(600, leaf=5, max_features=0.3)": 12,
+    "SVM RBF C=1": 6
+  },
+  "audit": "OK",
+  "seconds": 7438.2
+}

@@ -1,0 +1,22 @@
+{
+  "model": "motion",
+  "label": "Mouvement seul (contrôle)",
+  "n_subjects": 856,
+  "n_features": 1,
+  "combat": false,
+  "candidates": [
+    "LogReg C=1"
+  ],
+  "pooled_auc": 0.583713913573937,
+  "ci_low": 0.5447800811375363,
+  "ci_high": 0.6236939606094651,
+  "median_site_auc": 0.5551697530864198,
+  "sensitivity_inner_threshold": 0.6208651399491094,
+  "specificity_inner_threshold": 0.5226781857451404,
+  "balanced_accuracy_inner_threshold": 0.5717716628471249,
+  "chosen_counts": {
+    "LogReg C=1": 18
+  },
+  "audit": "OK",
+  "seconds": 21.1
+}

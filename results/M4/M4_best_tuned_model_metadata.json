@@ -1,0 +1,19 @@
+{
+  "best_candidate": "LogisticRegression_01",
+  "algorithm": "LogisticRegression",
+  "parameters": {
+    "C": 0.005,
+    "selected_features": "all",
+    "class_weight": null
+  },
+  "selection_rule": "AUC ROC poolée, puis balanced accuracy et F1 TSA",
+  "validation": "18 plis leave-one-site-out",
+  "n_subjects": 856,
+  "n_sites": 18,
+  "n_features": 20703,
+  "pooled_roc_auc_exploratory": 0.7376167158535714,
+  "roc_auc_ci_95_low": 0.7058919174273908,
+  "roc_auc_ci_95_high": 0.7707175493006676,
+  "model_file": "M4_best_tuned_model.joblib",
+  "warning": "Le gagnant est choisi sur les scores LOSO présentés. Une validation imbriquée est nécessaire pour une estimation finale non biaisée."
+}

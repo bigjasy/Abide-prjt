@@ -1,0 +1,25 @@
+{
+  "model": "m4",
+  "label": "M4 phénotype + sMRI + fMRI",
+  "n_subjects": 856,
+  "n_features": 20699,
+  "combat": false,
+  "candidates": [
+    "LogReg C=0.001",
+    "LogReg C=0.005",
+    "LogReg C=0.01",
+    "LogReg C=0.05"
+  ],
+  "pooled_auc": 0.7423650382778538,
+  "ci_low": 0.7095479711303818,
+  "ci_high": 0.7765561223118892,
+  "median_site_auc": 0.740815714499925,
+  "sensitivity_inner_threshold": 0.6106870229007634,
+  "specificity_inner_threshold": 0.7041036717062635,
+  "balanced_accuracy_inner_threshold": 0.6573953473035135,
+  "chosen_counts": {
+    "LogReg C=0.001": 18
+  },
+  "audit": "OK",
+  "seconds": 3061.5
+}

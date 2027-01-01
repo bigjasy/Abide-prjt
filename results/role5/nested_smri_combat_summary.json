@@ -1,0 +1,25 @@
+{
+  "model": "smri_combat",
+  "label": "sMRI + ComBat",
+  "n_subjects": 856,
+  "n_features": 796,
+  "combat": true,
+  "candidates": [
+    "LogReg C=0.0005",
+    "LogReg C=0.001",
+    "LogReg C=0.01",
+    "SVM RBF C=1"
+  ],
+  "pooled_auc": 0.6160261377563078,
+  "ci_low": 0.5759943435137137,
+  "ci_high": 0.6545876924078451,
+  "median_site_auc": 0.6532165377566552,
+  "sensitivity_inner_threshold": 0.5674300254452926,
+  "specificity_inner_threshold": 0.6090712742980562,
+  "balanced_accuracy_inner_threshold": 0.5882506498716744,
+  "chosen_counts": {
+    "SVM RBF C=1": 18
+  },
+  "audit": "OK",
+  "seconds": 1874.1
+}

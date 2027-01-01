@@ -1,0 +1,27 @@
+{
+  "model": "m0",
+  "label": "M0 phénotype",
+  "n_subjects": 856,
+  "n_features": 3,
+  "combat": false,
+  "candidates": [
+    "LogReg C=0.01",
+    "LogReg C=0.1",
+    "LogReg C=1",
+    "SVM RBF C=1"
+  ],
+  "pooled_auc": 0.5837798624964965,
+  "ci_low": 0.5460875590840781,
+  "ci_high": 0.6229334075449118,
+  "median_site_auc": 0.5211927766275593,
+  "sensitivity_inner_threshold": 0.361323155216285,
+  "specificity_inner_threshold": 0.7948164146868251,
+  "balanced_accuracy_inner_threshold": 0.578069784951555,
+  "chosen_counts": {
+    "LogReg C=1": 12,
+    "SVM RBF C=1": 5,
+    "LogReg C=0.1": 1
+  },
+  "audit": "OK",
+  "seconds": 52.8
+}
